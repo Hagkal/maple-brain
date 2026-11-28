@@ -69,6 +69,9 @@ unseen track's fill, a track's HP rose 29 times (try 2: 5). The user decides: ke
 L9 82 of 83 under either), or try 2's guard. **Part 2 (report only):** the meters decide 50 of the 994 fair id errors
 (11 against the tracker, ~8 right by eye), 1 of 187 overlapped deaths; a hidden mob placed within 2 px (p50) against
 the set's middle 9 px. My reading: no build step before step 5 - the user decides.
+**Step 5a DONE (2026-11-28, the user: "keep")**: the close as built (a), the rare wrong tie accepted; the meters at
+overlaps dropped completely (no build step, nothing of Part 2 in step 5). Next: step 5 with the user's multi-hit
+footage, step 6 beside it.
 The model this tracker fills: `docs/state_model.md` (OK'd by the user 2026-11-23). Every number below was measured
 in this session on the kept replay (no GPU); the tools are in `tools/perc/track/` (branch `tracker-plan`).
 
@@ -534,8 +537,9 @@ a potion's heal comes from the client files or is measured. Every action or item
 - `[[basic_action]]`: name, key (attack = the plain attack, jump, loot, ...).
 - `[[item]]`: name (or "?": the hotkey reader names what is on the bar), key, use (`hp` / `mp` / ...).
 How the character PLAYS (jump shots, Rush to close in, an area skill on a crowd) is the brain's, not the profile's.
-Open: per character (the user's answer) against `profiles/yoav.toml`, a per-PLAYER draft another session wrote
-2026-11-27 (with a shared `[style]` and a bot-written `measured` part) - to reconcile before step 6 builds the reader.
+**Per character (the user, 2026-11-28, again)** - not `profiles/yoav.toml`, the per-PLAYER draft another session wrote
+2026-11-27 (a shared `[style]`, a bot-written `measured` part): that draft is aligned to this form by its owner or by
+step 6; how the brain's style is stored is the brain's question.
 
 **10. Stored:** the tables of state_model.md 8, written by the recorder and the hunt, readable with a field
 added later.
@@ -1881,6 +1885,7 @@ flag. **The user decides** - with the tie's (a)-(d) above.
 **The user's answers (2026-11-27; the plan manager re-ran `meter_overlaps.py ties`: the same numbers):** "drop the
 meters overlap completely" - no build step, and none of Part 2 goes into step 5 (no "HP rose" flag, no death by the
 meter). "I will provide multi hit per kill footage" - this footage is mostly one-hit Bubblings.
+**The tie (2026-11-28): "keep"** - (a) as built, the wrong ties outside L9 (<= 36 of 15,809) accepted. **Step 5a DONE.**
 
 ### Step 3b - spawn points as tracked things (added by the user, 2026-11-25; one executor session, measure then build)
 **The user, 2026-11-25:** "keeping track of the time since last spawn (on spawn point) is a valid tracking object. It
@@ -2440,7 +2445,18 @@ the user decides whether a build step comes before step 5. End with the handoff 
 Tracker, step 5 (events, with the HP meter). Needs steps 3-4, 5a and step 1's labels L4. Read PLAN-tracker.md -
 measurement 6, design 1 and 8, "Step 5a", step 5's row, the stop rules - docs/state_model.md section 4,
 tools/perc/track/proto_events.py (the reference: re-run it on the tracker's own tracks first and compare with
-measurement 6; a difference: report it). Branch tracker-build (the main folder). The user's answers (2026-11-26),
+measurement 6; a difference: report it). Branch tracker-build (the main folder).
+Changed by the user 2026-11-28 (they override the text below where it differs): (1) the user's MULTI-HIT footage
+(most mobs need 3+ hits; its name in "Footage asked of the user" once filed) joins the 30-minute capture: make its
+kept replay first (dump.py, the GPU, its own folder - stop rule 5) and grade hits per kill, the meter as a hit's
+witness and a death's credit on it too, its numbers beside the 30-minute capture's; (2) a HELD attack key casts again
+with no new key-down (step 5a try 2: space held 2.76 s = 2 casts) - the cast rule counts holds, not only key-downs;
+(3) DROPPED: "a first reading lower than our own first hit leaves on that kind = hit by another before us" (step
+5a: one hit takes 0.2-0.96 of a mob's HP, too spread) - a mob first seen with a meter we did not cause is "unknown"
+before our first hit; (4) the assassin capture 20261126_200826_2#0 (kept replay with its own tag, step 5a try 2;
+space = Lucky Seven, c = the plain attack, shift jump, z loot, 1 / 2 buffs, Del / End / Home potions), REPORT only:
+casts by MP step, held casts, hits, deaths; (5) nothing of 5a's Part 2 (the meters at overlaps: dropped).
+The user's answers (2026-11-26),
 write them under step 5 first: question 8 = (a) - EXP is out of the live rule and is the offline grader on solo
 captures; solo only, parties later ("in party exp comes from all sources and it will be more complicated to
 track"); a death's credit is ours / shared / theirs / unknown plus our share of the HP the meter saw lost (in our
@@ -2449,8 +2465,7 @@ hit windows against outside them), not "our last hit" (EXP is shared by damage, 
 Build track/events.py on the tracker's own tracks: cast (a skill key-down with no swing running, confirmed by the MP
 step); mob_hit by us (the meter appearing, or its green share falling, in our hit window; the hit pose in our
 window and reach as a second witness) and by another (on a mob we hit: the green share falling outside our windows;
-a first reading lower than our own first hit leaves on that kind (measured on solo, full-HP cases) = hit by another
-before us; on a mob with no meter: a hit pose with no hit of ours - step 5a's clarifications); mob_died
+on a mob with no meter: a hit pose with no hit of ours - step 5a's clarifications); mob_died
 (the die pose under the fade rule, the meter going with it) with its credit and damage share; every HUD step's
 cause; drop and player events from 4a / 4b. Checks: corpse tracks (a dead body read as a live pose) give no second
 death or new mob; hits and deaths while two mobs overlap (design 1), reported. Gate: step 5's row; step 3's rows
@@ -2498,6 +2513,9 @@ ask the user for the 3-minute hunt on Line 1. Numbers into the plan; a gate miss
 4. ~~*If the character has one:* a buff cast 5 times while recording~~ - dropped: the warrior has no lasting
    skill (the user, 2026-11-24, question 6). (the buffs' gate of state_model.md; without
    it that gate waits).
+5. **Multi-hit farming, for step 5 (the user offered it, 2026-11-27):** the spearman (JenkinsJob), 15-20 minutes of
+   farming in one stay on a map where most mobs need 3+ hits, other players hitting the same mobs if possible (a
+   death's credit: ours / shared / theirs); label `farming`. Step 5 waits for it.
 
 ## Questions for the user
 **Answered 2026-11-24 (the user), questions 1-7; question 8 is postponed to step 5:**
