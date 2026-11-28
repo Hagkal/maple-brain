@@ -2500,8 +2500,9 @@ Build:
  4. Our name tag's picture from the profile: JenkinsJob's = today's assets/self_tag_gray.npy (byte-equal: gate.py
     SAME); Beeperz's = CORPUS\work\20261126_200826_2#0\self_tag_gray.npy (step 5a try 2), copied beside its profile.
  5. Skill.img into assets/mcw (gamedata.py, `assets build`): the client export has Skill 000, 100, 130, 200, 300,
-    400 - NOT 410 (the assassin's second job): build what is there, report what is missing (the user exports it),
-    do not stop on it. Speed and jump while a skill applies: base + the skill's bonus from the files (Haste; Polearm
+    400 and **410 (the assassin's second job: exported by the user 2026-11-28 - skills 4100000-4100002,
+    4101000-4101002; Haste and Claw Booster among them)** - build them all, report any skill a profile names that the
+    files lack. Speed and jump while a skill applies: base + the skill's bonus from the files (Haste; Polearm
     Mastery once its level is known).
 Gate: step 6's row (every fact in the registry with its source; a profile edit read without a restart = a `fact`
 event; measured on the 30-minute capture: walk 152-157 px/s - the draft says p50 151.8: report the exact window
