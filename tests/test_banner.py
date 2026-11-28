@@ -1,27 +1,33 @@
-"""The map's name from the minimap banner (nav/banner.py) and how identify() uses it.
+"""The map's name read from the minimap banner (nav/banner.py), and identify() asking it first.
 
 Fixtures (tests/fixtures/banner/*.png) are the banner (top-left, rows 0-63) of lossless Mac frames: exact client
 pixels, macOS' 2x undone. Only the banner, so the minimap window under it isn't there and identify() has nothing but
-the name: Kerning City is the case that needs it (its canvas, 323 px, is wider than the window).
+the name. glyphs.json is what a person read on them, the source of assets/banner_glyphs.npz.
 """
+import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 import pytest
 
-pytest.importorskip("PIL")
-from maplebrain.nav import banner  # noqa: E402
-from maplebrain.nav.identify import MapIdentifier  # noqa: E402
+from maplebrain.nav import banner
+from maplebrain.nav.identify import MapIdentifier
 
 ROOT = Path(__file__).resolve().parents[1]
 FX = ROOT / "tests" / "fixtures" / "banner"
 MCW = ROOT / "assets" / "mcw"
+SOURCE = json.loads((FX / "glyphs.json").read_text(encoding="utf-8"))
+NAMES = {b["file"]: b["name"].replace(" ", "") for b in SOURCE["banners"]}
+READ_AS = {"kerning_city.png": "Kerning City", "line1_area1.png": "Line 1 <Area 1>", "ellinia.png": "Ellinia",
+           "field_south_of_ellinia.png": "The Field South of Ellinia", "forest_of_wisdom.png": "The Forest of Wisdom",
+           "forest_south_of_ellinia.png": "The Forest South of Ellinia",
+           "dungeon_southern_forest3.png": "Dungeon, Southern Forest III"}
 
 
-def frame(name: str) -> np.ndarray:
+def frame(file: str) -> np.ndarray:
     f = np.zeros((768, 1366, 3), np.uint8)
-    crop = cv2.imread(str(FX / f"{name}.png"))
+    crop = cv2.imread(str(FX / file))
     f[:crop.shape[0], :crop.shape[1]] = crop
     return f
 
@@ -31,42 +37,45 @@ def ident():
     i = MapIdentifier.load(MCW)
     if len(i.canvases) < 250:
         pytest.skip("needs every map's minimap: python -m maplebrain assets update --all")
-    try:
-        banner._font()
-    except OSError:
-        pytest.skip("needs Arial Bold")
     return i
 
 
-@pytest.mark.parametrize("name", ["kerning_city", "line1_area1", "ellinia"])
-def test_banner_has_a_street_and_a_name_line(name):
-    lines = banner.text_lines(frame(name))
+@pytest.mark.parametrize("file", sorted(READ_AS))
+def test_banner_has_a_street_and_a_name_line(file):
+    lines = banner.text_lines(frame(file))
     assert len(lines) == 2 and all(line.shape[0] == banner.CELL for line in lines)
 
 
-@pytest.mark.parametrize("name,expected", [("kerning_city", "Kerning City"), ("line1_area1", "Line 1 <Area 1>"),
-                                           ("ellinia", "Ellinia")])
-def test_the_right_name_ranks_first(ident, name, expected):
-    assert ident.banner_names([frame(name)])[0][1] == expected
+def test_the_shipped_letters_are_the_source_harvested():
+    built = banner.harvest(banner.load_source(FX / "glyphs.json"))
+    shipped = banner.load_glyphs()
+    assert sorted(built) == sorted(shipped)
+    assert all(len(built[ch]) == len(shipped[ch]) for ch in built), "run tools/banner_glyphs.py"
 
 
-def test_a_map_wider_than_the_window_is_read_from_its_name(ident):
-    m = ident.identify(frame("kerning_city"))
-    assert m.map_id == 10003000 and m.why == "read from the banner's name"
+@pytest.mark.parametrize("file", sorted(READ_AS))
+def test_each_banner_reads_to_its_one_name(ident, file):
+    reader = banner.BannerReader(ident.names.values())
+    assert reader.names(frame(file)) == {READ_AS[file]}
 
 
-def test_names_a_letter_apart_are_left_to_the_minimap(ident):
-    """Line 1 vs Line 2 <Area 1>: too close to call from the name alone, and there is no minimap here."""
-    assert ident.identify(frame("line1_area1")).map_id is None
+@pytest.mark.parametrize("file,map_id", [("kerning_city.png", 10003000), ("line1_area1.png", 10003061),
+                                         ("ellinia.png", 10002000)])
+def test_the_name_alone_names_the_map(ident, file, map_id):
+    """Kerning City's minimap is wider than the window and Line 1's looks like Line 2's: the name settles both."""
+    m = ident.identify(frame(file))
+    assert m.map_id == map_id and m.why == "read from the banner's name"
 
 
-def test_a_clear_name_vetoes_a_minimap_answer_it_contradicts(ident, monkeypatch):
-    from maplebrain.nav import identify as ident_mod
-    monkeypatch.setattr(MapIdentifier, "_by_minimap", lambda self, frames: ident_mod.MapMatch(10002000, 0.9))
-    m = ident.identify(frame("kerning_city"))                  # the minimap "says" Ellinia
-    assert m.map_id is None and "Kerning City" in m.why
+def test_a_letter_never_harvested_narrows_instead_of_guessing(ident):
+    """Without the 1 (only Line 1 <Area 1> has it), the line reads as any subway area, and nothing names it."""
+    glyphs = {ch: f for ch, f in banner.load_glyphs().items() if ch != "1"}
+    reader = banner.BannerReader(ident.names.values(), glyphs)
+    got = reader.names(frame("line1_area1.png"))
+    assert "Line 1 <Area 1>" in got and len(got) > 1
 
 
-def test_no_banner_changes_nothing(ident):
-    assert banner.text_lines(np.full((768, 1366, 3), 90, np.uint8)) == []
-    assert ident.banner_names([np.full((768, 1366, 3), 90, np.uint8)]) == []
+def test_no_banner_reads_nothing(ident):
+    grey = np.full((768, 1366, 3), 90, np.uint8)
+    assert banner.text_lines(grey) == [] and banner.BannerReader(ident.names.values()).names(grey) is None
+    assert ident.banner_names([grey]) is None
