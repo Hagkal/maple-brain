@@ -84,9 +84,7 @@ that led to it: HISTORY.md, the block of 2026-11-24).
   rule is 150 px/s - measure our own walk from the bank's feet tracks before changing it (route costs); meowdb's map
   capacity, 5 s spawn cooldown and 100 px block are checkable on the kept replay (most mobs alive at once, the time
   between two spawns on a point, a mob near a ready point) - when a job needs spawning.
-- **Step 6's two readings, for the user (PLAN-tracker "Step 6, 2026-11-28"):** the swing 0.862 s rests on the rule's
-  stab length for "a press inside the swing" (0.878 with nothing from the rule); hits per kill (56 of one hit, 5 of
-  two) comes from a stand-in for step 5's events. `w` / `e` are in JenkinsJob's profile now; the bank's farming label
+- **Step 6's two readings, for the user (PLAN-tracker "Step 6, 2026-11-28"):** the swing 0.862 s rests on the rule's stab length for "a press inside the swing" (0.878 with nothing from the rule); hits per kill (56 of one hit, 5 of two) comes from a stand-in for step 5's events. `w` / `e` are in JenkinsJob's profile now; the bank's farming label
   still counts only the attack and the plain attack (`Keys().swing_keys`).
 - **Perception, found by the tracker plan (not in its scope):** the fit sights "mobs" in slivers of players at
   the screen's edge (PLAN-tracker.md measurement 2; the new tracker does not remember them); the play area's
@@ -133,18 +131,13 @@ that led to it: HISTORY.md, the block of 2026-11-24).
 - **`tracker-build`** (2026-11-24, off `dev` at 8f00b8e): PLAN-tracker's steps; **the main folder is on it** (step 5a
   close, e9776a5, pushed); `dev` merged in (steps 2, 7); a step beside another works in a worktree on
   `tracker-build-<step>`, merged back. Deletable: `tracker-build-drops` + `.claude/worktrees/drops` (merged 11-25),
-  `.claude/worktrees/slots` (an empty leftover). **`tracker-build-facts`** (`.claude/worktrees/facts`, 804f341 +
-  this file, pushed): step 6, NOT merged yet; its `runs` is a junction to the main folder's (remove the junction
-  first, never with a recursive delete). The main folder's untracked `profiles/yoav.toml` (another session's
-  per-player draft) is replaced in content by `profiles/JenkinsJob.toml` / `Beeperz.toml`: its owner decides.
+  `.claude/worktrees/slots` (an empty leftover). **`tracker-build-facts`** (`.claude/worktrees/facts`, pushed): step 6, NOT merged yet; its `runs` is a junction to the main folder's (remove the junction first, never by a recursive delete). The main folder's untracked `profiles/yoav.toml` (a per-player draft) is replaced in content by `profiles/JenkinsJob.toml` / `Beeperz.toml`: its owner decides.
 - `main` has not moved since 2026-11-09 (02a639a) and has no CLAUDE.md. Parked: `vnc-keys` (the VM attempt).
 
 ## Waiting on the user
 - **The multi-hit footage for step 5** (PLAN-tracker "Footage asked of the user" 5): the spearman, 15-20 min farming
   where most mobs need 3+ hits, other players on the mobs if possible. Step 5 waits for it.
-- **Step 6: the word to merge `tracker-build-facts` into `tracker-build`**, and the unknown levels for the profiles
-  (edit `profiles/JenkinsJob.toml`): Polearm Mastery (the measured walk says 2 or 3: +1 Speed a level), Improved HP
-  Recovery (x 1.24 = level 3 in the files), Slash Blast (-13 MP -15 HP = 18 or 19); Beeperz's passives.
+- **Step 6: the word to merge `tracker-build-facts` into `tracker-build`**, and the unknown levels (edit `profiles/JenkinsJob.toml`): Polearm Mastery (the measured walk says 2 or 3), Improved HP Recovery (x 1.24 = level 3 in the files), Slash Blast (18 or 19); Beeperz's passives.
 - **The fade-in measured: 0.82 s** (v83 E3: 0.32; PLAN-tracker "Step 3b, try 2") - into game_rules.md E3? (not asked)
 - **`PLAN-tracker.md` question 8** (EXP in the kill rule), put to the user by step 5's session (questions 1-7 are
   answered and written into the plan).
