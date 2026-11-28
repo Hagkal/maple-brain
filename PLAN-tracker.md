@@ -2472,11 +2472,45 @@ death or new mob; hits and deaths while two mobs overlap (design 1), reported. G
 unchanged; pytest + the bot speed line. Numbers into the plan under "Step 5"; a gate missed: stop.
 ```
 ```text
-Tracker, step 6 (facts, the profile, Skill.img). Read PLAN-tracker.md - measurements 4 and 6, design 9, step 6,
-the stop rules - docs/state_model.md sections 5-6, assets/README.md and tools/model/self_measure.py (the
-reference for what is measured live). Branch tracker-build. Build track/facts.py, the profile file, the skills
-into assets/mcw (gamedata.py); track/kinds.py reads the registry. No behaviour of the brain changes. Gate as
-written; numbers into the plan; a gate missed: stop.
+Tracker, step 6 (facts, the profile, Skill.img). Worktree C:\Users\Yoav\dev\maple-work\.claude\worktrees\facts,
+branch tracker-build-facts (off tracker-build at 43d52e7); assets\scene is linked in (the bot speed is valid there);
+Python = C:\Users\Yoav\dev\maple-work\.venv\Scripts\python.exe. Step 5 will run in the main folder later: touch
+nothing there. Read PLAN-tracker.md - measurements 4 and 6, design 9 (the user's profile form, 2026-11-27/28: read it
+whole), step 6's row, the stop rules - docs/state_model.md sections 5-6, assets/README.md, tools/model/self_measure.py
+(the reference for what is measured live), maplebrain/config.py `Keys`, and the main folder's untracked
+profiles/yoav.toml (another session's per-PLAYER draft: read only; its measured values and skill levels are starting
+content, its layout is NOT the agreed one).
+Build:
+ 1. track/facts.py - the registry: every fact of state_model.md 5 with its source (observed beats the rules: a
+    measured value is used, the rule's number kept beside it); track/kinds.py reads it (the speed factor 2.0 lives
+    here, with its source).
+ 2. The profile (design 9): profiles/<character>.toml, one per character - [character] name, job, speed, jump (base,
+    items only: both 100 / 100), the name-tag picture, the weapon type; [[skill]] name, key (none for a passive),
+    level ("?" where unknown), use (single / area / mobility / buff), hold; [[basic_action]] name, key; [[item]] name
+    (or "?"), key, use - no item numbers. Write profiles/JenkinsJob.toml (config.Keys today + q Power Strike, w Slash
+    Blast, e Rush; Polearm Mastery a passive that adds speed, level "?" - the user gives it later) and
+    profiles/Beeperz.toml (the keys under "Step 5a, 2026-11-26" answer 4 + try 2's `c` = the plain attack). Its
+    reader re-reads a changed file while running and gives a `fact` event (a test). The active character: a
+    command-line choice, JenkinsJob by default.
+ 3. The user's rule "Hotkeys should be fully modular" with NO behaviour change: config.py keeps only the bot's own
+    keys (F7-F12); `Keys`' game keys are filled from the active profile (attack = its first `single` skill, the plain
+    attack, jump, pickup = loot, the first hp / mp item) - a test: JenkinsJob's profile gives exactly today's values
+    (q, c, shift, z, delete, end). CLAUDE.md's line "Every game key and hotkey lives once, in `Keys`" rewritten to
+    say where they live now. The brain still reads `Keys` (roles for the brain: step 9).
+ 4. Our name tag's picture from the profile: JenkinsJob's = today's assets/self_tag_gray.npy (byte-equal: gate.py
+    SAME); Beeperz's = CORPUS\work\20261126_200826_2#0\self_tag_gray.npy (step 5a try 2), copied beside its profile.
+ 5. Skill.img into assets/mcw (gamedata.py, `assets build`): the client export has Skill 000, 100, 130, 200, 300,
+    400 - NOT 410 (the assassin's second job): build what is there, report what is missing (the user exports it),
+    do not stop on it. Speed and jump while a skill applies: base + the skill's bonus from the files (Haste; Polearm
+    Mastery once its level is known).
+Gate: step 6's row (every fact in the registry with its source; a profile edit read without a restart = a `fact`
+event; measured on the 30-minute capture: walk 152-157 px/s - the draft says p50 151.8: report the exact window
+used -, climb 121-127, the swing 0.85-0.87 s, potions +150 / +198, each kind's speed factor 1.95-2.05, hits per kill;
+a changed jump height rebuilds the edges on the worker), plus: today's `Keys` from JenkinsJob's profile (the test),
+gate.py SAME, the area's pytest then the whole suite (config.py changes), the bot speed line (one GPU job at a time:
+not while step 5 makes a kept replay). Numbers under "Step 6" in the plan of the worktree; a gate missed: stop.
+Commit and push on tracker-build-facts; the plan manager merges it into tracker-build on the user's word. End with
+the handoff skill.
 ```
 ```text
 Tracker, step 7 (the hotkey reader). Needs the user's quickslot footage and step 1's labels L7. Read
