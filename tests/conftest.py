@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from maplebrain.config import Perception
@@ -15,6 +17,12 @@ def loot_on(monkeypatch, request):
             if "loot" not in kw:
                 self.loot = True
         monkeypatch.setattr(Perception, "__init__", init_loot_on)
+
+
+# Tests of the live bot's Windows side (Win32 capture, SendInput, keyboard hooks, winsound): they can't even be
+# imported elsewhere, so they are left out there rather than reported as errors.
+WINDOWS_ONLY = ["test_capture.py", "test_humanize.py", "test_keylog.py", "test_runner.py"]
+collect_ignore = WINDOWS_ONLY if sys.platform != "win32" else []
 
 
 def pytest_configure(config):

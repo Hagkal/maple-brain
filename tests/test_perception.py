@@ -11,6 +11,7 @@ from maplebrain.perception.perceiver import Perceiver
 from maplebrain.perception.selfpos import find_self
 
 FX = Path(__file__).parent / "fixtures"
+ASSETS = Path(__file__).resolve().parents[1] / "assets"   # what the runner loads (runtime/runner.py ASSETS)
 TAG = np.load(FX / "self_tag_gray.npy")
 
 
@@ -249,7 +250,6 @@ def test_the_quiz_lie_detector_is_seen_and_ships_with_the_bot():
     """The user's screenshot 2026-11-02 14:07: a third kind - a translucent blue box in the centre, 'Question in 10
     seconds' / 'Answer within 10 seconds' (a quiz). No window title, so it matches the words 'Question in'."""
     from maplebrain.perception.liedetector import LieDetector
-    from maplebrain.runtime.runner import ASSETS
     frame = cv2.imread(str(FX / "lie_detector_question.jpg"))
     s, loc = _lie().score(frame)
     assert s >= 0.9 and 600 < loc[0] < 700
@@ -258,7 +258,6 @@ def test_the_quiz_lie_detector_is_seen_and_ships_with_the_bot():
 
 def test_the_blue_lie_detector_template_ships_with_the_bot():
     from maplebrain.perception.liedetector import LieDetector
-    from maplebrain.runtime.runner import ASSETS
     assert LieDetector.load(ASSETS).seen(cv2.imread(str(FX / "lie_detector_blue_game.jpg")))
 
 
