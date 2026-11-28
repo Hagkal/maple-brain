@@ -4853,3 +4853,10 @@ From "Branches (2026-11-26)" (rewritten shorter, nothing dropped):
   step 5a try 2, 02b473f, pushed). `dev` is merged into it (steps 2 and 7 are in); a step that runs beside another
   works in its own worktree on `tracker-build-<step>` and is merged back. `tracker-build-drops` (step 4a) is merged into it (2026-11-25) and can be
   deleted with its worktree `.claude/worktrees/drops`. `.claude/worktrees/slots`: an empty leftover, deletable.
+
+## 2026-11-28 - tracker step 6 built (moved from HANDOFF.md)
+Next: step 5 (events, xhigh, with the meter; its prompt carries the user's changes of 2026-11-28 - it waits for the user's multi-hit footage, the plan's "Footage asked of the user" 5) and 6 (facts + the per-character profile, its form in design 9, + Skill.img, medium) beside each other** (each in its own worktree on `tracker-build-<step>`), **then 8**
+- **`w` and `e` are skills the code does not know** (not in `Keys`); the bank's farming label counts only
+  `q` / `c` until they are. Seen in the footage: q Power Strike, w Slash Blast, e Rush (PLAN-tracker.md
+  measurement 6); the profile file of its step 6 is where they will live.
+- **Polearm Mastery's level** (adds JenkinsJob's speed; PLAN-tracker design 9) - for step 6.
