@@ -17,10 +17,11 @@ A winner needs a minimum correlation and a lead over any other fitting map, aver
    map's name above the canvas. Each tied map's name is drawn in Arial Bold 12 px (no smoothing - closest to the
    game's font; others scored near 0), lined up on the part the names share ("Line 1 <Area ") and compared on the
    part that differs. Not OCR: it only chooses among the tied maps.
-4. **The banner's name, when the minimap can't say** (`banner.NameRanker`): the larger minimap's banner prints the
-   map's name, and on exact client pixels it is scored against every map's name. A clear winner names the map when
-   the minimap can't (a map wider than the window, Kerning City; the window not found), and vetoes a minimap answer
-   it clearly contradicts, which then becomes no answer rather than a wrong one.
+0. **First, the banner's name** (`banner.BannerReader`): the larger minimap prints the map's name above the window,
+   and that is the game's own answer. Read letter by letter on exact client pixels, it names the map by itself when
+   it matches one map's name. When it matches several (a letter not yet harvested), only their minimaps are
+   compared below; when there is no banner to read (the compact minimap, a covered or fading one, compressed
+   video), every map's is.
 """
 import json
 import os
@@ -37,7 +38,6 @@ if not NAME_FONT.exists() and Path("/System/Library/Fonts/Supplemental/Arial Bol
     NAME_FONT = Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf")     # macOS
 NAME_SIZE = 12
 NAME_MIN, NAME_LEAD = 0.5, 0.15  # tie broken by the name: best >= 0.5 and 0.15 ahead (Line 1: 0.82 vs 0.54 / 0.43)
-BANNER_MIN, BANNER_LEAD = 0.6, 0.05  # a banner name decides: score >= 0.6 and 0.05 ahead of any other name
 TRIM = 0.03     # share of worst-fitting pixels dropped (markers); offline sweep 0/0.03/0.08/0.15: best margins
 WIDTH_TOL = 6   # the measured window vs a canvas: a marker on the frame row narrows it (A Split Road 235 of 239)
 CENTRE_TOL = 2  # a canvas' x vs the window's centre, px (measured off by at most 1.5)
@@ -189,7 +189,7 @@ class MapIdentifier:
         full = {k: _canvas(c) for k, c in canvases.items()}
         self.canvases = {k: c for k, c in full.items() if c.n >= min_opaque}
         self.min_score, self.lead, self.min_opaque = min_score, lead, min_opaque
-        self._ranker = None
+        self._banner = None
 
     @classmethod
     def load(cls, root: Path, **kw) -> "MapIdentifier":
@@ -230,13 +230,37 @@ class MapIdentifier:
             return MapMatch(None, why="no minimaps on disk (assets build)")
         if isinstance(frames, np.ndarray):
             frames = [frames]
-        return self._with_banner(frames, self._by_minimap(frames))
+        names = self.banner_names(frames)
+        if names:
+            ids = [k for k, n in self.names.items() if n in names]
+            if len(ids) == 1:
+                return MapMatch(ids[0], 1.0, why="read from the banner's name")
+            if ids:                                              # several maps: their minimaps decide
+                m = self._by_minimap(frames, only=set(ids))
+                if m.map_id is None:
+                    m.why = f"the banner reads one of {sorted(names)}; {m.why}"
+                return m
+        return self._by_minimap(frames)
 
-    def _by_minimap(self, frames) -> MapMatch:
+    def banner_names(self, frames) -> set[str] | None:
+        """The map names the banners in `frames` agree on, or None (no banner read, or frames that disagree)."""
+        if self._banner is None:
+            from .banner import BannerReader
+            self._banner = BannerReader(self.names.values())
+        reads = [r for r in (self._banner.names(fr) for fr in frames) if r is not None]
+        if not reads:
+            return None
+        common = set.intersection(*reads)
+        return common or None
+
+    def _by_minimap(self, frames, only: set | None = None) -> MapMatch:
+        """The map whose minimap picture the window shows; among `only` when given."""
         found = []
         for fr in frames:
             win = find_window(fr)
             f = self.fits(fr, win) if win is not None else None
+            if f and only is not None:
+                f = {k: v for k, v in f.items() if k in only}
             if f:
                 found.append((fr, f, win))
         per = [f for _, f, _ in found]
@@ -279,45 +303,3 @@ class MapIdentifier:
         ranked = sorted(((v / n, k) for k, v in tot.items()), reverse=True)
         (b, k), b2 = ranked[0], (ranked[1][0] if len(ranked) > 1 else -1.0)
         return k if b >= NAME_MIN and b - b2 >= NAME_LEAD else None
-
-    def banner_names(self, frames) -> list[tuple[float, str]]:
-        """Every map name scored against the banners in `frames`, averaged; [] if none shows a banner."""
-        if not self.names:
-            return []
-        if self._ranker is None:
-            try:
-                from .banner import NameRanker
-                self._ranker = NameRanker(self.names.values())
-            except (ImportError, OSError):
-                self._ranker = False
-        if not self._ranker:
-            return []
-        per = [r for r in (self._ranker.rank(fr) for fr in frames) if r]
-        if not per:
-            return []
-        tot: dict[str, float] = {}
-        for r in per:
-            for sc, n in r:
-                tot[n] = tot.get(n, 0.0) + sc / len(per)
-        return sorted(((v, n) for n, v in tot.items()), reverse=True)
-
-    def _with_banner(self, frames, m: MapMatch) -> MapMatch:
-        """The minimap's answer, settled or vetoed by the banner's name when that is clear."""
-        ranked = self.banner_names(frames)
-        if not ranked:
-            return m
-        (s, name), s2 = ranked[0], (ranked[1][0] if len(ranked) > 1 else 0.0)
-        if s < BANNER_MIN or s - s2 < BANNER_LEAD:
-            return m                                                 # the name can't tell (or names differ by a letter)
-        if m.map_id is not None:
-            if self.names.get(m.map_id) == name:
-                return m
-            return MapMatch(None, m.score, m.runner_up, m.runner_score, m.origin, fits=m.fits,
-                            why=f"the minimap looks like {self.names.get(m.map_id)!r}, the banner reads {name!r}")
-        ids = [k for k, n in self.names.items() if n == name]
-        if len(ids) > 1:                                             # a name several maps share: the best-fitting one
-            fit = dict((k, sc) for sc, k in m.fits)
-            ids = sorted((k for k in ids if k in fit), key=lambda k: -fit[k])[:1]
-        if len(ids) != 1:
-            return m
-        return MapMatch(ids[0], s, None, s2, None, fits=m.fits, why="read from the banner's name")

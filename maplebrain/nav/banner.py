@@ -1,20 +1,31 @@
-"""The map's name, from the minimap window's banner (the larger minimap, with the map's street and name beside
-its icon).
+"""The map's name, read from the minimap window's banner: the larger minimap prints the map's street and name beside
+its icon. This is what the game itself says, so identify() asks it first and falls back to the minimap's picture
+only when it can't be read.
 
-The banner is found by its own background colour, not through the minimap window below it, so it is read even when
-the window is measured wrong or the map is wider than the window. Its second line is the map's name, drawn white
-(every channel >= 170; the background and the text's shadow never reach that). Every known map name is drawn in
-Arial Bold 12 px, unsmoothed, the closest common font to the game's, and the line is scored against each: the right
-name wins clearly unless another name differs from it by a character or two (Line 1 vs Line 2 <Area 1>, Forest III vs
-IV), which is when the minimap's picture and `identify.name_scores` decide instead.
+**Finding it.** The banner is found by its own background colour, (153, 187, 204) RGB, not through the minimap window
+under it, so it is read even when the window is measured wrong or the map is wider than the window. Its two text
+lines are white (every channel >= 170; the background and the text's dark shadow never reach that), the street
+above the name. This needs the client's exact pixels: a lossless capture at 1:1 (on a Retina Mac, macOS' 2x copy
+undone), not compressed video.
 
-Measured on 7 maps of a lossless Mac session (exact client pixels): the right name ranked first on all 7, at
-0.67-0.80, ahead of the next different name by 0.07-0.31.
+**Reading it.** Letters are matched against the client's own letter images (`assets/banner_glyphs.npz`, cut from
+real banners by `tools/banner_glyphs.py`; the game's font is not a font file we have). A line splits into runs of
+inked columns; letters touching their neighbour share a run. Each run is read as the sequence of letters that covers
+it end to end, each within 12 % of its ink (a letter's antialiased edge varies a little with its neighbours). A run
+no known letters explain is a wildcard for as many letters as its width allows. Spaces aren't read, and `I` and `l`
+are drawn alike, so names are compared without spaces and with `I` as `l`.
+
+**Naming the map.** The reading is matched against every map's name: one match names the map; several (a letter not
+yet harvested, e.g. Line 1 vs Line 2 when no banner with a 1 was harvested) narrow the minimap's choice to them.
+
+Measured on a 278-frame lossless Mac session (7 maps): 260 of 264 labeled frames read to the right name, none wrong,
+~25 ms a frame; the 4 others are mid map-change, the banner fading. With each map's banner left out of the letters,
+6 of 7 were still read to the right name alone, and the 7th narrowed to 5 names.
 """
-import os
+import json
+import re
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 BG = np.array([204, 187, 153], np.uint8)   # the banner's background, BGR
@@ -22,10 +33,9 @@ INK = 170                                   # text pixels: every channel at leas
 CELL = 12                                   # a text line's rows, from the top of its capitals (holds descenders)
 TEXT_X = 43                                 # the text starts right of the map's icon
 SEARCH = (0, 0, 480, 200)                   # where the banner can be: x0, y0, x1, y1
-NAME_SIZE = 12
-FONTS = (Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arialbd.ttf",
-         Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
-         Path("/Library/Fonts/Arial Bold.ttf"))
+MAX_ERR = 0.12                              # a letter matches with at most this share of its ink pixels different
+ALIKE = {"I": "l"}                          # drawn the same: read as one
+GLYPHS = Path(__file__).resolve().parents[2] / "assets" / "banner_glyphs.npz"
 
 
 def _runs(b) -> list[tuple[int, int]]:
@@ -39,6 +49,16 @@ def _runs(b) -> list[tuple[int, int]]:
             i = e
         i += 1
     return out
+
+
+def _trim(m: np.ndarray) -> np.ndarray:
+    c = np.nonzero(m.any(0))[0]
+    return m[:, c[0]:c[-1] + 1] if len(c) else m[:, :0]
+
+
+def canon(text: str) -> str:
+    """A name as the banner can be compared with it: no spaces, alike letters as one."""
+    return "".join(ALIKE.get(c, c) for c in text if c != " ")
 
 
 def find_banner(frame, area=SEARCH) -> tuple | None:
@@ -75,50 +95,142 @@ def text_lines(frame) -> list[np.ndarray]:
         cell = ink[a:a + CELL]
         if cell.shape[0] < CELL:
             cell = np.pad(cell, ((0, CELL - cell.shape[0]), (0, 0)))
-        cols = np.nonzero(cell.any(0))[0]
-        out.append(cell[:, cols[0]:cols[-1] + 1])
+        out.append(_trim(cell))
     return out
 
 
-def _font():
-    from PIL import ImageFont
-    for p in FONTS:
-        if p.exists():
-            return ImageFont.truetype(str(p), NAME_SIZE)
-    raise OSError("no Arial Bold found")
+# ------------------------------------------------------------------------------------------------------- letters
+Glyphs = dict[str, list[np.ndarray]]            # letter -> its forms (bool masks, CELL rows)
 
 
-def _draw(text: str, font) -> np.ndarray:
-    from PIL import Image, ImageDraw
-    im = Image.new("L", (int(font.getlength(text)) + 8, NAME_SIZE + 10), 0)
-    d = ImageDraw.Draw(im)
-    d.fontmode = "1"
-    d.text((2, 2), text, fill=255, font=font)
-    a = np.array(im) > 0
-    ys, xs = np.nonzero(a)
-    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].astype(np.float32)
+def load_glyphs(path: Path = GLYPHS) -> Glyphs:
+    if not path.exists():
+        return {}
+    out: Glyphs = {}
+    with np.load(path) as z:
+        for key in sorted(z.files):             # "<code point>_<form>"
+            code, _ = key.split("_")
+            out.setdefault(chr(int(code)), []).append(z[key].astype(bool))
+    return out
 
 
-class NameRanker:
-    """Scores a banner's name line against every map name. Built once: drawing the names is the slow part."""
+def save_glyphs(glyphs: Glyphs, path: Path = GLYPHS) -> None:
+    np.savez_compressed(path, **{f"{ord(ch)}_{i}": f.astype(np.uint8)
+                                 for ch, forms in glyphs.items() for i, f in enumerate(forms)})
 
-    def __init__(self, names):
-        font = _font()
-        self.drawn = {n: _draw(n, font) for n in sorted({n for n in names if n})}
 
-    def rank(self, frame) -> list[tuple[float, str]]:
-        """[(score, name)], best first; [] when there is no banner to read."""
-        lines = self.text_lines(frame)
-        if len(lines) < 2:
-            return []
-        line = lines[-1]
-        padded = np.pad(line.astype(np.float32), ((4, 4), (4, 4)))
-        out = []
-        for name, t in self.drawn.items():
-            if t.shape[0] > padded.shape[0] or t.shape[1] > padded.shape[1] + 8:
+def harvest(lines: list[tuple[np.ndarray, list[str]]], passes: int = 4) -> Glyphs:
+    """Cut letters out of text lines whose text a person read. `lines`: (ink mask, the letters in each of its runs,
+    in order: ["V", "i", "c", "to", ...] where "t" and "o" touch). Runs of one letter are cut as they are; a run
+    of several is split where its pieces best match those letters' forms seen alone elsewhere."""
+    import itertools
+    glyphs: Glyphs = {}
+
+    def add(ch, m):
+        m = _trim(m)
+        forms = glyphs.setdefault(ch, [])
+        if m.shape[1] and not any(f.shape == m.shape and np.array_equal(f, m) for f in forms):
+            forms.append(m)
+
+    def diff(a, b):
+        w = max(a.shape[1], b.shape[1])
+        return int((np.pad(a, ((0, 0), (0, w - a.shape[1]))) != np.pad(b, ((0, 0), (0, w - b.shape[1])))).sum())
+
+    for p in range(passes):
+        for m, groups in lines:
+            rs = _runs(m.any(0))
+            if len(rs) != len(groups):
+                raise ValueError(f"{len(rs)} runs of ink but {len(groups)} groups: {groups}")
+            for (a, b), grp in zip(rs, groups):
+                piece = m[:, a:b]
+                if len(grp) == 1:
+                    add(grp, piece)
+                    continue
+                if p < passes - 1:
+                    continue                    # split only once the lone letters are known
+                best = None
+                for cuts in itertools.combinations(range(1, b - a), len(grp) - 1):
+                    bounds = (0, *cuts, b - a)
+                    parts = [_trim(piece[:, x0:x1]) for x0, x1 in zip(bounds, bounds[1:])]
+                    if any(q.shape[1] == 0 for q in parts):
+                        continue
+                    cost = sum(min(diff(q, f) for f in glyphs[ch]) if ch in glyphs else 3
+                               for ch, q in zip(grp, parts))
+                    if best is None or cost < best[0]:
+                        best = (cost, parts)
+                if best is None:
+                    raise ValueError(f"can't split a run into {grp!r}")
+                for ch, q in zip(grp, best[1]):
+                    add(ch, q)
+    return glyphs
+
+
+def _explain(piece: np.ndarray, flat) -> str | None:
+    """The letters that cover the run `piece` end to end, each within MAX_ERR of a form; the closest such reading."""
+    w_all = piece.shape[1]
+    cost = [float("inf")] * (w_all + 1)
+    back: list = [None] * (w_all + 1)
+    cost[0] = 0.0
+    for x in range(w_all):
+        if cost[x] == float("inf"):
+            continue
+        for ch, f, ink in flat:
+            w = f.shape[1]
+            if x + w > w_all:
                 continue
-            s = float(cv2.matchTemplate(padded, t[:, :padded.shape[1]], cv2.TM_CCORR_NORMED).max())
-            out.append((s * min(t.shape[1], line.shape[1]) / max(t.shape[1], line.shape[1]), name))
-        return sorted(out, reverse=True)
+            d = int((piece[:, x:x + w] != f).sum())
+            if d <= MAX_ERR * ink and cost[x] + d / ink < cost[x + w]:
+                cost[x + w], back[x + w] = cost[x] + d / ink, (x, ch)
+    if cost[w_all] == float("inf"):
+        return None
+    out, x = [], w_all
+    while x > 0:
+        x, ch = back[x]
+        out.append(ch)
+    return "".join(reversed(out))
 
-    text_lines = staticmethod(text_lines)
+
+def read_line(m: np.ndarray, glyphs: Glyphs) -> re.Pattern:
+    """A text line as a pattern over `canon` names: each run's letters, or a wildcard sized by its width."""
+    flat = [(ch, f, max(int(f.sum()), 1)) for ch, forms in glyphs.items() for f in forms]
+    parts = []
+    for a, b in _runs(m.any(0)):
+        got = _explain(m[:, a:b], flat)
+        w = b - a
+        parts.append(re.escape(canon(got)) if got is not None else ".{%d,%d}" % (max(1, w // 9), max(1, (w + 1) // 3)))
+    return re.compile("".join(parts))
+
+
+class BannerReader:
+    """Which names the banner can be showing. Built once."""
+
+    def __init__(self, names, glyphs: Glyphs | None = None):
+        self.glyphs = load_glyphs() if glyphs is None else glyphs
+        self.by_canon: dict[str, set[str]] = {}
+        for n in names:
+            if n:
+                self.by_canon.setdefault(canon(n), set()).add(n)
+
+    def names(self, frame) -> set[str] | None:
+        """The map names the banner's name line matches ({} when none does); None when there's no banner to read."""
+        if not self.glyphs:
+            return None
+        lines = text_lines(frame)
+        if len(lines) < 2:
+            return None
+        pat = read_line(lines[-1], self.glyphs)
+        return {n for k, ns in self.by_canon.items() if pat.fullmatch(k) for n in ns}
+
+
+def load_source(path: Path) -> list[tuple[np.ndarray, list[str]]]:
+    """The lines a glyph source (tools/banner_glyphs.py) names: each banner crop's street and name with their runs."""
+    import cv2
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    out = []
+    for item in spec["banners"]:
+        frame = cv2.imread(str(path.parent / item["file"]))
+        lines = text_lines(frame)
+        for key, line in (("street", 0), ("name", 1)):
+            if key in item:
+                out.append((lines[line], item[key].split(" ")))
+    return out

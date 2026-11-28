@@ -1,0 +1,12 @@
+{
+  "about": "Banners a person read, for tools/banner_glyphs.py. Each line is its runs of inked columns in order, separated by spaces; letters that touch share a run (\"to\" in Victoria). The crops are tests/fixtures/banner/*.png: the banner of lossless Mac frames at 1:1.",
+  "banners": [
+    {"file": "kerning_city.png", "street": "V i c to r i a R o a d", "name": "K e r n i n g C ity"},
+    {"file": "line1_area1.png", "street": "K e r n i n g C ity S u bwa y", "name": "L i n e 1 <A re a 1 >"},
+    {"file": "ellinia.png", "street": "V i c to r i a R o a d", "name": "E l l i n i a"},
+    {"file": "field_south_of_ellinia.png", "name": "T h e F ie l d S o ut h of E l l i n i a"},
+    {"file": "forest_of_wisdom.png", "name": "T h e Fo re s t of W i s d o m"},
+    {"file": "forest_south_of_ellinia.png", "name": "T h e Fo re s t S o ut h of E l l i n i a"},
+    {"file": "dungeon_southern_forest3.png", "name": "D u n ge o n , S o ut h e r n Fo re s t I I I"}
+  ]
+}
