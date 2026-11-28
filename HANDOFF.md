@@ -5,7 +5,7 @@ what is true NOW and what comes NEXT. The `handoff` skill rewrites it at the end
 appended to. Everything older is in HISTORY.md (grep it; what left this file on 2026-11-21 is its last
 blocks). Rules that stay true: CLAUDE.md and .claude/rules/. Plans and their progress: PLAN-*.md.
 
-## START HERE (2026-11-27): `PLAN-tracker.md` - steps 1-4b, 7 DONE; 5a close built, L9 met, STOPPED on a wrong tie: the user decides
+## START HERE (2026-11-28): `PLAN-tracker.md` - steps 1-4b, 5a, 7 DONE; next 5 (waits for the multi-hit footage) beside 6
 
 **The user's goal (2026-11-19):** "have a great perception / tracking / data model in order to feed that into an
 ai to see how many hours of farming on a specific map with a specific class and style are needed to teach it to
