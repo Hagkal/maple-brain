@@ -1,11 +1,12 @@
 """The mob kinds' facts for the tracker (PLAN-tracker.md design 4; the reference: tools/perc/track/proto_mobs.py
 `Kind`). Per kind, from the client files (assets/mcw mobs/<id>/mob.json and its pictures): its top speed, whether
 it jumps / flies, how long its die animation runs, its body box, its full size, its body's CORE and its look-alike
-poses. Fixed per map; step 6 moves the numbers into the facts registry (state_model.md section 5).
+poses. Fixed per map. THE one reader of mob.json for the tracker: `kinds()` asks the facts registry (track/facts.py,
+state_model.md section 5) for the speed factor and writes every kind's numbers into it, each with its source.
 
-  speed     the files' rule ((speed + 100) x 0.625 px/s; a flyer (flySpeed + 100) x 1.25) x Track.mob_speed_x (2.0:
-            measured, PLAN-tracker measurement 4) = `v`, the speed a possible set widens at; `vb` = the frame-to-frame
-            bound (at least a knockback's Track.knock_v x mob_speed_x).
+  speed     the files' rule ((speed + 100) x 0.625 px/s; a flyer (flySpeed + 100) x 1.25) x the registry's
+            `mob.speed_x` (2.0: measured, PLAN-tracker measurement 4) = `v`, the speed a possible set widens at;
+            `vb` = the frame-to-frame bound (at least a knockback's `mob.knock_v` x mob.speed_x).
   die_s     the die1 frames' delays summed (0.6 s when there are none).
   lt, rb    the body box of the first stand (else move, fly) frame around the feet; half_w its half width.
   full      the median drawn size (alpha > 128 pixels) of its live poses (stand, move, fly, jump, hit1).
@@ -89,6 +90,14 @@ def kind(mob_id: int, info: dict, poses: list, speed_x: float, knock_v: float) -
                 (xs[sel] - fx0).astype(np.int64), (ys[sel] - fy0).astype(np.int64), alike, info.get("name", ""))
 
 
-def kinds(mobs: dict, poses: list, speed_x: float, knock_v: float) -> dict:
-    """{mob id: Kind} for the map's kinds (`mobs` = {id: mob.json dict}, as MapKit.mobs)."""
-    return {int(i): kind(int(i), m, poses, speed_x, knock_v) for i, m in mobs.items()}
+def kinds(mobs: dict, poses: list, facts=None) -> dict:
+    """{mob id: Kind} for the map's kinds (`mobs` = {id: mob.json dict}, as MapKit.mobs). `facts`: the registry
+    (track/facts.Facts; None: a fresh `facts.base()`) - the speed factor and the knockback bound are read from it,
+    every kind's numbers are written into it."""
+    from . import facts as F
+    facts = F.base() if facts is None else facts
+    out = {}
+    for i, m in mobs.items():
+        out[int(i)] = k = kind(int(i), m, poses, facts["mob.speed_x"], facts["mob.knock_v"])
+        F.add_kind(facts, k, m)
+    return out

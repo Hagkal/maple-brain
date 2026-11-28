@@ -149,11 +149,21 @@ class Edges:
     table_s: float
 
 
+def map_facts(m: dict) -> dict:
+    """The map's fixed facts for the registry (track/facts.add_map), from its map.json."""
+    info = m.get("info") or {}
+    return {"id": int(m["id"]), "name": m.get("name", ""), "bounds": m.get("vrBounds"),
+            "spawn_points": sum(1 for x in m.get("mobs") or [] if not x.get("hidden")),
+            "portals": len(m.get("portals") or []), "town": bool(m.get("isTown") or info.get("town")),
+            "cloud": bool(info.get("cloud"))}
+
+
 class Graph:
     """One map's graph. Node arrays are indexed like `ids` (the chains by id, then the ropes -1, -2, ...)."""
 
     def __init__(self, m: dict, nav: Nav | None = None, track: Track | None = None, edges: bool = True):
         self.map_id, self.name = int(m["id"]), m.get("name", "")
+        self.map_facts = map_facts(m)
         self.cfg = track or Track()
         fh = {int(k): v for k, v in m["footholds"].items()}
         self._build_nodes(m, fh)

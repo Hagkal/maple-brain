@@ -1,5 +1,5 @@
 {
- "built": "2026-11-24T07:46:18+00:00",
+ "built": "2026-11-28T14:27:50+00:00",
  "export": "C:\\Users\\Yoav\\dev\\cw-data\\export",
  "items": {
   "cash": 2688,
@@ -5576,6 +5576,20 @@
    "link": 9990000,
    "name": "Test(Undead)"
   }
+ },
+ "skills": {
+  "jobs": [
+   0,
+   100,
+   130,
+   300,
+   400,
+   410
+  ],
+  "skills": 35,
+  "skipped": [
+   "200"
+  ]
  },
  "slots": {
   "actions": 47,

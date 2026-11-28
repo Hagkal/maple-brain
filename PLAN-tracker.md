@@ -72,6 +72,12 @@ the set's middle 9 px. My reading: no build step before step 5 - the user decide
 **Step 5a DONE (2026-11-28, the user: "keep")**: the close as built (a), the rare wrong tie accepted; the meters at
 overlaps dropped completely (no build step, nothing of Part 2 in step 5). Next: step 5 with the user's multi-hit
 footage, step 6 beside it.
+**Step 6 (2026-11-28, "Step 6, 2026-11-28"; branch `tracker-build-facts`, waits for the user's word to merge): every
+row MET** - the registry (every fact with its source), one profile per character (`profiles/`, `Keys` filled from it,
+`--character`), `assets/mcw/skills.json` (35 skills); on the 30-minute capture walk 153.5 px/s, climb 123.8, the swing
+0.862 s, potions +198 / +150, Bubbling x 2.02, hits per kill 56 / 5; `gate.py` SAME, pytest green, tick 15.1 ms. Two
+readings for the user: the swing rests on the rule's stab length (0.878 without it), hits per kill on a stand-in for
+step 5's events.
 The model this tracker fills: `docs/state_model.md` (OK'd by the user 2026-11-23). Every number below was measured
 in this session on the kept replay (no GPU); the tools are in `tools/perc/track/` (branch `tracker-plan`).
 
@@ -1886,6 +1892,69 @@ flag. **The user decides** - with the tie's (a)-(d) above.
 meters overlap completely" - no build step, and none of Part 2 goes into step 5 (no "HP rose" flag, no death by the
 meter). "I will provide multi hit per kill footage" - this footage is mostly one-hit Bubblings.
 **The tie (2026-11-28): "keep"** - (a) as built, the wrong ties outside L9 (<= 36 of 15,809) accepted. **Step 5a DONE.**
+
+### Step 6, 2026-11-28: facts, the profile, Skill.img built (branch `tracker-build-facts`); every row of the gate MET - two readings for the user
+Built: `maplebrain/profile.py` + `profiles/JenkinsJob.toml`, `profiles/Beeperz.toml` (+ `profiles/Beeperz_tag.npy`);
+`track/facts.py` (the registry), `track/measure.py` (the live measurers), `gamedata.build_skills` ->
+`assets/mcw/skills.json`; `track/kinds.py` reads the registry; `config.Keys`' game keys come from the active profile;
+`--character NAME` on run / serve / goto / record (else the environment variable MAPLE_CHARACTER, else JenkinsJob).
+The grading tool: `tools/perc/track/replay_facts.py` (`run CAP`, `registry`).
+
+| Gate | Asked | Got |
+|---|---|---|
+| every fact of state_model.md 5 in the registry with its source | all | **MET**: the section's 14 rows, each name checked (`tests/test_track_registry.py`); 0 facts without a source; a fact without a source is refused |
+| a profile edit read without a restart = a `fact` event | a test | **MET** (`tests/test_profile.py`): the file is looked at once a second; a level and a moved item give events for the level, our Speed (100 -> 103), the role's key, the new and the freed key; a half-saved file keeps the last good profile |
+| walk | 152-157 px/s | **153.5** (MET). The exact window: 0.25 s windows, non-overlapping, while we stand on ONE node with exactly one walk key held throughout and our tag seen on every frame; the value = the median of the windows at least 0.9 x their 90th percentile (the newest 2,000 windows: 1,169 on the plateau, p5 / p25 / p50 / p75 / p95 148.0 / 151.6 / 153.5 / 155.9 / 159.9). Every window: p50 150.0, p75 154.3 (the draft's 151.8 = the median of ALL of `self_measure.py`'s overlapping windows, starts and stops included) |
+| climb | 121-127 | **123.8** (MET; 246 windows on a rope with up / down held, the plateau alike) |
+| the swing | 0.85-0.87 s | **0.862** (MET) = the 3rd shortest of 123 gaps between two `q` casts' key-downs (the shortest: 0.847, 0.855, 0.862, 0.862, 0.862, 0.870) - reading 1 below |
+| potions | +150 / +198 | **+198** (`delete`, 21 of 22 steps; one 208 = a recovery tick in the same repaint), **+150** (`end`, 57 of 58); `pagedown` once: +124 |
+| each kind's speed factor | 1.95-2.05 | **Bubbling 2.02** (the only kind of the capture; the median of 16,963 windows of 0.25 s in a move pose on the real tracker's records, `replay_mobs.run`, 286 s) = 138.9 px/s against the files' 68.8 |
+| hits per kill | reported | Bubbling with `q`: **56 of one hit, 5 of two** (61 mobs seen from their fade-in to their death, every hit in one of our casts' windows; the plan's 128: 113 / 15) - by a stand-in for step 5's events, reading 2 |
+| a changed jump height rebuilds the edges on the worker | a test | **MET** (`test_a_changed_jump_height_rebuilds_the_edges_on_the_worker`: the call returns in < 20 ms with the old edges still serving, the new set carries the value). On the capture the measured walk / climb / sideways jump (153.4 / 123.9 / 149.0) rebuilt the edges 3 times |
+| today's `Keys` from JenkinsJob's profile | q, c, shift, z, delete, end | **MET** (`test_jenkinsjobs_profile_gives_exactly_todays_keys`); Beeperz gives space, c, shift, z, delete, end |
+| JenkinsJob's tag byte-equal; `gate.py` | SAME | **SAME** on the 6 clips (found 100.0 / 100.0 both ways); its profile's `tag` IS `assets/self_tag_gray.npy` (no copy) |
+| pytest; the bot speed | green; not slower | the whole suite green; **tick 15.1 ms** (p90 16.6; step 5a's close: 15.9) - not moved by this step |
+
+Also measured: a level hop's apex 78 px (63 hops), its sideways speed 148.6 px/s (config: 155); the measurers cost
+0.011 ms a frame. Skill.img: 35 skills of jobs 0, 100, 130, 300, 400, 410 (`Skill/200.img` holds a table of summons,
+no skills: skipped and named); **no skill a profile names is missing from the files**; nothing else in `assets/mcw`
+changed in the rebuild.
+
+**What the files say about the profiles' unknown levels (for the user):**
+- **Polearm Mastery adds Speed +1 a level** (its `x`; the text "Speed +N"). The measured walk 153.5 px/s = Speed 102.3
+  by the rule 150 px/s at Speed 100: **level 2 or 3**, if the base is exactly 100. Its level stays "?" until the user
+  gives it.
+- **Improved HP Recovery: +20 % at level 1, +2 % a level**. The measured x 1.24 (Meat 160 -> 198) = **level 3**.
+- Slash Blast's -13 MP -15 HP = level 18 or 19; Claw Booster's -30 HP -30 MP = level 1 (written into the profile);
+  Haste level 1 = Speed +10, Jump +1 for 100 s.
+
+**Two readings (the gate is met as the plan measured it; the user may want to know):**
+1. **The swing length rests on the rule's stab length.** Which key-down started a cast is decided as the prototype
+   did (`proto_events.py` BUSY 0.84): a press within 0.995 x the rule's shortest stance (0.844 s) of the attack cast
+   before it is "inside the swing". So 0.847 / 0.862 cannot come out under 0.84. With nothing taken from the rule
+   (only casts with ONE key-down in the 0.3 s before their MP step, both ends): 80 gaps, the shortest 0.878, 0.885,
+   0.893 - outside 0.85-0.87 by 0.01-0.02. Step 5's `cast` events replace this cast finder (`SelfMeasure.on_cast`);
+   its gate has the same number. Casts found: q 496, e 78 (the plan: 500 / 78); `w` none - Slash Blast's level is
+   "?", so its cost is not known.
+2. **Hits per kill needs step 5's events.** `measure.Hits` takes `mob_hit` / `mob_died` by us; until step 5 the tool
+   feeds it a stand-in (a hit or die pose that begins in a cast's landing window within 220 px of us; no reach box).
+
+**Not built here, on purpose:**
+- A profile edit while a hunt runs gives the `fact` events but does not move the brain's keys (`cfg.keys` stays as
+  started): the brain's roles are step 9's. `--attack` / `--jump` still override the profile for one run.
+- The measurers run from a recording (the tool); live they need our keys, which the Perceiver gets in step 9. The
+  registry, the kinds reading it, the profile watcher and the HUD's max values are in the Perceiver's shadow now.
+- `config.Combat.weapon` (the brain's reach) stays config; the registry's `us.weapon` is the profile's. **Beeperz's
+  `claw` is not a weapon type of `attacks.json`** (a thrown weapon has no swing box): its swing rule is None, its
+  reach is the skill's (Lucky Seven, Keen Eyes) - step 5 / the brain.
+- `us.level`: perception does not read the level off the HUD (FrameFacts has no field): in the registry as None with
+  that source.
+- `profiles/yoav.toml` (the main folder's untracked per-player draft) is not touched and not read: its skill levels,
+  key lists and measured values are in the two character files; its `[style]` (potion thresholds) is the brain's.
+- `Keys.attack` as a CLASS attribute is gone (a game key is no default in config.py): 4 tools / tests now read
+  `Keys().attack`. `Track.mob_speed_x` left config: the factor is `track/facts.MOB_SPEED_X` (`mob.speed_x`).
+- The gate needed the main folder's `runs\play` clips: `runs` in the worktree is a junction to the main folder's
+  (not in git; the gate's cache files landed there, nothing else was written).
 
 ### Step 3b - spawn points as tracked things (added by the user, 2026-11-25; one executor session, measure then build)
 **The user, 2026-11-25:** "keeping track of the time since last spawn (on spawn point) is a valid tracking object. It

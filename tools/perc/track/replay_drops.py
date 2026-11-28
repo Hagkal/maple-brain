@@ -86,7 +86,7 @@ def run(cap, truth=False, verbose=True) -> dict:
         for t, x, y, k in P.deaths_of(cap):
             trk.add_death(t, x, y, k)
     else:
-        mobs = MobTracker(g, kinds(mp.mobs, load_poses(mp.id, load.ASSETS), c.mob_speed_x, c.knock_v), c)
+        mobs = MobTracker(g, kinds(mp.mobs, load_poses(mp.id, load.ASSETS)), c)
     look_s = [0.0]
     orig = trk._look
 

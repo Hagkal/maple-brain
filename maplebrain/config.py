@@ -14,14 +14,32 @@ def corpus_root() -> Path:
     return Path(os.environ.get("MAPLE_CORPUS") or CORPUS)
 
 
+def _game_key(role: str):
+    """A game key's default: what the ACTIVE character's profile binds to that role (maplebrain/profile.py)."""
+    def get() -> str:
+        from .profile import ProfileError, active
+        p = active()
+        try:
+            return p.roles()[role]
+        except KeyError:
+            raise ProfileError(f"{p.path or p.name}: nothing is bound for `{role}` (Profile.roles(): attack = the "
+                               f"first `single` skill, the basic actions attack / jump / loot, the first hp / mp "
+                               f"item)") from None
+    return field(default_factory=get)
+
+
 @dataclass
 class Keys:
-    attack: str = "q"         # the main attack (Power Strike: costs MP)
-    basic_attack: str = "c"   # plain attack, no MP: used while out of MP with no MP potions left (the user)
-    jump: str = "shift"
-    pickup: str = "z"
-    hp_potion: str = "delete"  # not on the test character yet
-    mp_potion: str = "end"
+    """The GAME keys are not set here: they are filled from the active character's profile (profiles/<name>.toml,
+    `--character`; PLAN-tracker.md design 9 - the user, 2026-11-27: "Hotkeys should be fully modular"). This file
+    keeps only the bot's own keys (F7-F12). The brain reads the six roles below until PLAN-tracker step 9."""
+    attack: str = _game_key("attack")               # the main attack: the profile's first `single` skill
+    basic_attack: str = _game_key("basic_attack")   # the plain attack, no MP: used while out of MP with no MP
+                                                    # potions left (the user)
+    jump: str = _game_key("jump")
+    pickup: str = _game_key("pickup")               # the profile's `loot`
+    hp_potion: str = _game_key("hp_potion")         # the profile's first hp item
+    mp_potion: str = _game_key("mp_potion")         # ... first mp item
     start: str = "f7"         # serve: starts a hunt (F1-F12)
     stop: str = "f8"          # serve: stops it
     mark: str = "f9"          # serve, platform mode, no hunt running: marks / unmarks the platform we stand on
@@ -168,11 +186,10 @@ class Track:
                                     # the frame (the user, 2026-11-26: "grabbed by pressing up or down"; step 4b try 3:
                                     # L1 us the same for 0-0.5 s). No speed test - us, players (L5: the same with it)
     # ---- mobs (track/mobs.py; PLAN-tracker design 4 = the prototype tools/perc/track/proto_mobs.py, its Cfg and the
-    # numbers inline in it, measurement 1). Mob speed: the kind's top speed from the client files x mob_speed_x.
+    # numbers inline in it, measurement 1). Mob speed: the kind's top speed from the client files x the measured
+    # factor 2.0, which lives in the facts registry (track/facts.py MOB_SPEED_X, `mob.speed_x`), not here.
     shadow: bool = True             # the Perceiver runs the mob tracker beside world.py (step 3: nothing reads it)
-    mob_speed_x: float = 2.0        # Classic World's mobs move at this many times the v83 rule's top speed (measured
-                                    # on 8 kinds, proto_feet.py: 1.97-1.99 x at the median; PLAN-tracker measurement 4)
-    knock_v: float = 125.0          # px/s: the frame-to-frame bound of any mob (a knockback), x mob_speed_x
+    knock_v: float = 125.0          # px/s: the frame-to-frame bound of any mob (a knockback), x the speed factor
     solid_seen: float = 0.25        # a sighting with this share of the kind's full size seen ...
     solid_on: float = 0.3           # ... and this share of its body box on screen confirms a track (a mob)
     confirm_s: float = 0.5          # ... or sightings over this long

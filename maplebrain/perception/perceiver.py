@@ -159,7 +159,8 @@ class Perceiver:
         # the mob tracker in shadow (PLAN-tracker step 3; track/mobs.py): beside world.py, nothing reads it yet
         # + us and the other players (step 4b; track/us.py, players.py): the tag list sorted, so the mob tracker's
         # covers name us / players by it
-        self.mob_tracker = self.evidence = self.us = self.players = self.spawns = None
+        self.mob_tracker = self.evidence = self.us = self.players = self.spawns = self.registry = None
+        self.profile_watch = None
         self.mob_events = []                            # its events of this frame (+ us and the players')
         if self.world is not None and cfg.track.shadow and kit.graph is not None:
             from ..track.evidence import Gpu
@@ -167,8 +168,16 @@ class Perceiver:
             from ..track.mobs import MobTracker
             from ..track.players import Players
             from ..track.us import Us
+            from ..track import facts as registry
             t = cfg.track
-            self.mob_tracker = MobTracker(kit.graph, kinds(kit.mobs, kit.fitter.poses, t.mob_speed_x, t.knock_v), t)
+            self.registry = registry.base(cfg)          # the facts registry (step 6): the kinds read and fill it
+            from .. import profile                      # ... the character's profile in it, re-read when it changes
+            self.profile_watch = profile.Watcher(profile.active())
+            registry.add_profile(self.registry, self.profile_watch.profile)
+            registry.add_map(self.registry, kit.graph.map_facts)
+            if kit.graph.edges is not None:             # edges built: they follow a changed walk / jump value
+                registry.bind_graph(self.registry, kit.graph, cfg.nav)
+            self.mob_tracker = MobTracker(kit.graph, kinds(kit.mobs, kit.fitter.poses, self.registry), t)
             self.evidence = Gpu(kit.fitter, kit.fitter.cfg.tol)
             self.us = Us(kit.graph, t)
             self.players = Players(kit.graph, t, npcs=kit.graph.npcs)
@@ -447,6 +456,15 @@ class Perceiver:
         self.mob_events = ev + mev + self.spawns.update(f.t, f.scene_cam, self.mob_tracker.records, mev, tags,
                                                         f.drops, ui)
         self._mark("spawns")
+        new = self.profile_watch.poll(f.t)              # the profile file edited: its changed values are `fact`
+        if new is not None:                             # events (step 6; the brain's keys stay as started: step 9)
+            from ..track import facts as registry
+            registry.add_profile(self.registry, new, t=f.t)
+        if f.hp is not None or f.mp is not None:
+            from ..track.facts import hud as hud_facts
+            hud_facts(self.registry, f, f.t)
+        if self.registry._events:
+            self.mob_events = self.mob_events + self.registry.drain()
 
     def _look(self, trs) -> list:
         """The search around tracks (step 3.4; world.update's `look`): the fit's look at each track's predicted

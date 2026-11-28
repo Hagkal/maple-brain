@@ -351,7 +351,7 @@ def graph_of(mid, cache_={}):
         mp = Map(mid)
         cfg = Track()
         g = Graph(mp.json, track=cfg, edges=False)
-        ks = kinds(mp.mobs, load_poses(mp.id, ASSETS), cfg.mob_speed_x, cfg.knock_v)
+        ks = kinds(mp.mobs, load_poses(mp.id, ASSETS))
         sp = [v for v in mp.json.get("mobs") or [] if not v.get("hidden")]
         cache_[mid] = (mp, g, {k.id: k for k in (ks.values() if isinstance(ks, dict) else ks)}, sp)
     return cache_[mid]

@@ -1,0 +1,197 @@
+"""maplebrain/profile.py (PLAN-tracker.md step 6, design 9): one TOML file per character; config.Keys' game keys
+come from the active one; a changed file is read again while running."""
+import os
+import shutil
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from maplebrain import profile
+from maplebrain.config import Config, Keys
+from maplebrain.gamedata import load_skills
+from maplebrain.profile import ProfileError, Watcher
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _default_character(monkeypatch):
+    monkeypatch.delenv("MAPLE_CHARACTER", raising=False)
+    monkeypatch.setitem(profile._active, "name", None)
+    monkeypatch.setitem(profile._active, "key", None)
+    yield
+
+
+def test_jenkinsjobs_profile_gives_exactly_todays_keys():
+    """NO behaviour change: the keys config.Keys held before step 6 (q, c, shift, z, delete, end), now from the
+    default character's profile; the bot's own keys stay in config."""
+    k = Keys()
+    assert (k.attack, k.basic_attack, k.jump, k.pickup, k.hp_potion, k.mp_potion) == \
+        ("q", "c", "shift", "z", "delete", "end")
+    assert (k.start, k.stop, k.mark, k.mode, k.note) == ("f7", "f8", "f9", "f10", "f12")
+    assert k.swing_keys == ("q", "c", "space")
+    assert Config().keys == k
+    assert profile.active().name == "JenkinsJob"
+
+
+def test_config_py_names_no_game_key():
+    """config.py keeps only the bot's own keys: a game key is no class default there."""
+    for role in ("attack", "basic_attack", "jump", "pickup", "hp_potion", "mp_potion"):
+        assert not hasattr(Keys, role)
+    assert Keys.start == "f7"
+
+
+def test_another_character_gives_its_own_keys_and_tag(monkeypatch):
+    profile.set_active("Beeperz")
+    k = Keys()
+    assert (k.attack, k.basic_attack, k.jump, k.pickup, k.hp_potion, k.mp_potion) == \
+        ("space", "c", "shift", "z", "delete", "end")
+    p = profile.active()
+    assert p.key_map()["1"] == ("skill", "Haste") and p.key_map()["2"] == ("skill", "Claw Booster")
+    assert p.key_map()["home"] == ("item", None)
+    assert p.self_tag().shape == (17, 56)
+    monkeypatch.setitem(profile._active, "name", None)
+    monkeypatch.setenv("MAPLE_CHARACTER", "Beeperz")
+    assert Keys().attack == "space"
+
+
+def test_the_command_line_picks_the_character(monkeypatch, capsys):
+    from maplebrain import __main__ as M
+    seen = {}
+
+    def fake_run(out, seconds, cfg, **kw):
+        seen["keys"] = cfg.keys
+        return 0
+    import maplebrain.runtime.runner as R
+    monkeypatch.setattr(R, "run", fake_run)
+    monkeypatch.setattr("maplebrain.procperf.prefer_performance", lambda: "")
+    assert M.main(["run", "x", "--character", "Beeperz"]) == 0
+    assert seen["keys"].attack == "space"
+    monkeypatch.setitem(profile._active, "name", None)
+    assert M.main(["run", "x"]) == 0 and seen["keys"].attack == "q"
+    assert M.main(["run", "x", "--attack", "a", "--jump", "alt"]) == 0
+    assert (seen["keys"].attack, seen["keys"].jump, seen["keys"].basic_attack) == ("a", "alt", "c")
+    with pytest.raises(SystemExit):
+        M.main(["run", "x", "--character", "Nobody"])
+    assert "no profile" in capsys.readouterr().err
+
+
+def test_jenkinsjobs_tag_is_todays_picture_byte_for_byte():
+    p = profile.load("JenkinsJob")
+    assert p.tag_path() == (ROOT / "assets" / "self_tag_gray.npy").resolve()
+    assert p.tag_path().read_bytes() == (ROOT / "assets" / "self_tag_gray.npy").read_bytes()
+    assert np.array_equal(p.self_tag(), np.load(ROOT / "assets" / "self_tag_gray.npy"))
+    assert profile.load("Beeperz").tag_path().parent == ROOT / "profiles"
+
+
+def test_the_profiles_fields():
+    p = profile.load("JenkinsJob")
+    assert (p.name, p.job, p.speed, p.jump, p.weapon) == ("JenkinsJob", 130, 100, 100, "poleArm")
+    assert [(s.name, s.key, s.level, s.use, s.hold) for s in p.skills[:3]] == \
+        [("Power Strike", "q", 20, "single", True), ("Slash Blast", "w", None, "area", False),
+         ("Rush", "e", 1, "mobility", False)]
+    pm = p.skill("Polearm Mastery")
+    assert (pm.key, pm.level, pm.use) == (None, None, "passive")
+    assert p.job_tree() == (0, 100, 130) and profile.load("Beeperz").job_tree() == (0, 400, 410)
+    assert [(i.name, i.key, i.use) for i in p.items[:2]] == [("Meat", "delete", "hp"), ("Lemon", "end", "mp")]
+
+
+def test_every_skill_the_profiles_name_is_in_the_client_files():
+    skills = load_skills()
+    for name in ("JenkinsJob", "Beeperz"):
+        assert profile.load(name).missing(skills) == []
+    d = profile.load("JenkinsJob").skill_data("Rush", skills)
+    assert d["id"] == 1301005 and d["levels"]["1"]["mpCon"] == 35
+
+
+def test_speed_and_jump_are_the_base_plus_the_skills_bonus_from_the_files(tmp_path):
+    skills = load_skills()
+    b = profile.load("Beeperz")
+    assert b.speed_now(skills)[0] == 100 and b.jump_now(skills)[0] == 100          # Haste not running
+    v, parts, unknown = b.speed_now(skills, active=("Haste",))
+    assert (v, parts) == (110, [("Haste", 1, 10)]) and b.jump_now(skills, ("Haste",))[0] == 101
+    j = profile.load("JenkinsJob")
+    v, parts, unknown = j.speed_now(skills)
+    assert v == 100 and unknown == ["Polearm Mastery"]                             # its level: the user, later
+    p = tmp_path / "J.toml"
+    p.write_text((ROOT / "profiles" / "JenkinsJob.toml").read_text(encoding="utf-8").replace(
+        'name = "Polearm Mastery"                # a passive: adds Speed (+1 a level in the client files). Its level: '
+        'the user\nlevel = "?"', 'name = "Polearm Mastery"\nlevel = 7'), encoding="utf-8")
+    v, parts, unknown = profile.load(p).speed_now(skills)
+    assert (v, parts, unknown) == (107, [("Polearm Mastery", 7, 7)], [])
+
+
+BASE = '[character]\nname = "X"\njob = 130\nspeed = 100\njump = 100\ntag = "x.npy"\nweapon = "poleArm"\n'
+
+
+@pytest.mark.parametrize("more, says", [
+    ('[[skill]]\nname = "A"\nkey = "q"\nuse = "single"\n[[basic_action]]\nname = "jump"\nkey = "q"\n', "bound twice"),
+    ('[[skill]]\nname = "A"\nkey = "q"\nuse = "smash"\n', "`use`"),
+    ('[[skill]]\nname = "A"\nuse = "single"\n', "`use`"),
+    ('[[skill]]\nname = "A"\nkey = "q"\nuse = "single"\nlevel = "high"\n', "`level`"),
+    ('[[item]]\nname = "?"\nkey = "end"\n', "`use` is missing"),
+])
+def test_a_profile_that_does_not_read_is_refused_by_name(tmp_path, more, says):
+    p = tmp_path / "X.toml"
+    p.write_text(BASE + more, encoding="utf-8")
+    with pytest.raises(ProfileError, match=says):
+        profile.load(p)
+
+
+def test_a_role_the_profile_lacks_is_named(tmp_path, monkeypatch):
+    p = tmp_path / "X.toml"
+    p.write_text(BASE, encoding="utf-8")
+    monkeypatch.setitem(profile._active, "name", str(p))
+    with pytest.raises(ProfileError, match="nothing is bound for `attack`"):
+        Keys()
+
+
+def _touch(p: Path, text: str):
+    p.write_text(text, encoding="utf-8")
+    st = p.stat()
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns + 5_000_000_000))    # a later stamp, whatever the clock's grain
+
+
+def test_a_profile_edit_is_read_without_a_restart_and_gives_fact_events(tmp_path):
+    """Step 6's gate: the file edited while running -> the registry holds the new values, each change a `fact`
+    event with its old and new value; the derived Speed follows; a half-saved file keeps the last good profile."""
+    from maplebrain.track import facts as F
+    p = tmp_path / "JenkinsJob.toml"
+    text = (ROOT / "profiles" / "JenkinsJob.toml").read_text(encoding="utf-8")
+    p.write_text(text.replace("../assets/", (ROOT / "assets").as_posix() + "/"), encoding="utf-8")
+    w = Watcher(profile.load(p), every_s=1.0)
+    f = F.base()
+    F.add_profile(f, w.profile)
+    assert f.drain() == [] and f["key.q"] == "skill:Power Strike" and f["us.speed"] == 100
+    assert w.poll(10.0) is None                                         # nothing changed
+    new = p.read_text(encoding="utf-8").replace(
+        'name = "Polearm Mastery"                # a passive: adds Speed (+1 a level in the client files). Its level: '
+        'the user\nlevel = "?"', 'name = "Polearm Mastery"\nlevel = 3')
+    new = new.replace('name = "Lemon"\nkey = "end"', 'name = "Lemon"\nkey = "home"')
+    assert new.count("level = 3") == 1 and 'key = "home"' in new
+    _touch(p, new)
+    assert w.poll(10.5) is None                                         # looked at once a second
+    prof = w.poll(11.5)
+    assert prof is not None and prof.skill("Polearm Mastery").level == 3
+    F.add_profile(f, prof, t=11.5)
+    ev = {e["name"]: e for e in f.drain()}
+    assert all(e["ev"] == "fact" and e["t"] == 11.5 and e["source"] for e in ev.values())
+    assert (ev["profile.skill.Polearm Mastery.level"]["old"], ev["profile.skill.Polearm Mastery.level"]["new"]) == (None, 3)
+    assert (ev["us.speed"]["old"], ev["us.speed"]["new"]) == (100, 103)
+    assert (ev["key.role.mp_potion"]["old"], ev["key.role.mp_potion"]["new"]) == ("end", "home")
+    assert ev["key.home"]["new"] == "item:Lemon"
+    assert ev["skill.Polearm Mastery.numbers"]["new"]["x"] == 3
+    assert "key.q" not in ev and "us.walk_speed" not in ev              # only what changed
+    _touch(p, new + "\n[[skill]\nname = ")                              # saved half-written
+    assert w.poll(13.0) is None and w.error and w.profile is prof
+    _touch(p, new)
+    assert w.poll(14.5) is None and w.error is None                     # reads again, nothing new
+
+
+def test_a_recording_keeps_the_profile(tmp_path):
+    from maplebrain.runtime import session
+    s = session.facts(Config(), "test", ROOT / "assets")
+    assert s["profile"]["name"] == "JenkinsJob" and "[[skill]]" in s["profile"]["text"]
+    assert s["config"]["keys"]["attack"] == "q"

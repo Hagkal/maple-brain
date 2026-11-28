@@ -106,7 +106,7 @@ def tracker(mp):
     from maplebrain.track.mobs import MobTracker
     cfg = Track()
     g = Graph(mp.json, track=cfg, edges=False)
-    return MobTracker(g, kinds(mp.mobs, load_poses(mp.id, ASSETS), cfg.mob_speed_x, cfg.knock_v), cfg, keep=True)
+    return MobTracker(g, kinds(mp.mobs, load_poses(mp.id, ASSETS)), cfg, keep=True)
 
 
 def row_of(m) -> dict:
@@ -308,7 +308,7 @@ def cmd_feet(caps, kept, tag):
         from maplebrain.perception.vote import load_poses
         from maplebrain.track.kinds import kinds
         c = Track()
-        kd = kinds(mp.mobs, load_poses(mp.id, ASSETS), c.mob_speed_x, c.knock_v)
+        kd = kinds(mp.mobs, load_poses(mp.id, ASSETS))
         rows = res["rows"]
         idx = {r["n"]: i for i, r in enumerate(rows)}
         cam = [r for r in rows]

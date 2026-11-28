@@ -116,6 +116,73 @@ def build_swings(export: Path) -> dict:
     return {"stance_ms": stance_ms, "speeds": speeds, "items": items}
 
 
+# ------------------------------------------------------------------ skills (PLAN-tracker.md step 6)
+SKILL_PICTURES = ("icon", "iconMouseOver", "iconDisabled", "effect", "hit", "ball", "affected", "mob", "special",
+                  "tile", "prepare", "keydown", "keydownend", "finish", "screen", "CharLevel")
+
+
+def _plain(v):
+    """A level's value as a number where the client wrote one as text ("6" -> 6); a box stays [x, y]."""
+    if isinstance(v, str) and v.lstrip("-").isdigit():
+        return int(v)
+    return v
+
+
+def build_skills(export: Path) -> dict:
+    """Skill/<job>.img.xml + String/Skill.img.xml -> {skill id: {id, job, name, desc, master (its top level),
+    passive (`psd`, or the info type 50 of a mastery), type (info/type: 1 melee, 2 ranged, 10 buff, 50 passive ...),
+    weapon / weapon2 (the client's weapon class it needs), action (the body stances it plays), req {skill id:
+    level}, common (values every level shares), levels {level: its numbers as the client names them - mpCon, hpCon,
+    damage, mobCount, attackCount, range, lt / rb (its box, facing left), time (a buff's seconds), cooltime, x, y,
+    z, indieSpeed, indieJump ... + `h`, the client's own line for that level}}}. Pictures and effects are left out.
+    A job file without skills (200.img: a table of summons) is skipped and named in `skipped`."""
+    export = Path(export)
+    sp = export / "String" / "Skill.img.xml"
+    names = load_xml(sp) if sp.exists() else {}
+    out, skipped = {}, []
+    for p in sorted((export / "Skill").glob("*.img.xml")):
+        job = p.name.split(".")[0]
+        img = load_xml(p)
+        if not isinstance(img.get("skill"), dict) or not job.isdigit():
+            skipped.append(job)
+            continue
+        for sid, s in sorted(img["skill"].items()):
+            if not (sid.isdigit() and isinstance(s, dict)):
+                continue
+            st = names.get(sid) or {}
+            levels = {}
+            for lv in _int_keys(s.get("level") or {}):
+                row = {k: _plain(v) for k, v in s["level"][lv].items() if k != "hs" and v is not None}
+                h = st.get(s["level"][lv].get("hs") or f"h{lv}")
+                if h:
+                    row["h"] = h
+                levels[lv] = row
+            info = s.get("info") if isinstance(s.get("info"), dict) else {}
+            e = {"id": int(sid), "job": int(job), "name": st.get("name"), "desc": st.get("desc"),
+                 "master": s.get("masterLevel") or (max(map(int, levels)) if levels else 0),
+                 "passive": bool(s.get("psd")) or info.get("type") == 50, "type": info.get("type"), "levels": levels}
+            for k in ("weapon", "weapon2"):
+                if s.get(k) is not None:
+                    e[k] = s[k]
+            if isinstance(s.get("action"), dict):
+                e["action"] = [s["action"][k] for k in _int_keys(s["action"])]
+            if isinstance(s.get("req"), dict):
+                e["req"] = {k: v for k, v in s["req"].items() if k.isdigit()}
+            if isinstance(s.get("common"), dict):
+                e["common"] = {k: _plain(v) for k, v in s["common"].items() if not isinstance(v, dict)}
+            for k in ("finalAttack", "areaAttack", "condition"):
+                if info.get(k) is not None:
+                    e[k] = info[k]
+            out[str(int(sid))] = e
+    return {"skills": out, "skipped": skipped}
+
+
+def load_skills(root: Path | None = None) -> dict:
+    """{skill id (text): its entry} from assets/mcw/skills.json ({}: not built)."""
+    p = (Path(root) if root else ROOT) / "skills.json"
+    return json.loads(p.read_text(encoding="utf-8"))["skills"] if p.exists() else {}
+
+
 # ------------------------------------------------------------------ maps
 def map_names(string_map: dict) -> dict:
     """String/Map.img ({region: {padded id: {streetName, mapName}}}) -> {id: (street, name)}."""
@@ -507,6 +574,16 @@ def build(export: Path = EXPORT, root: Path = ROOT, log=print) -> dict:
                         "weak": len(s["weak"])}
     else:
         log("no Item in the export (old export.ps1?): items not built - drops (PLAN-loot.md) need them")
+    if (export / "Skill").exists():
+        sk = build_skills(export)
+        (new / "skills.json").write_text(json.dumps(sk, indent=1, sort_keys=True, ensure_ascii=False),
+                                         encoding="utf-8")
+        jobs = sorted({s["job"] for s in sk["skills"].values()})
+        man["skills"] = {"skills": len(sk["skills"]), "jobs": jobs, "skipped": sk["skipped"]}
+        log(f"skills: {len(sk['skills'])} of jobs {jobs}" + (f"; no skills in Skill/{', '.join(sk['skipped'])}.img"
+                                                           if sk["skipped"] else ""))
+    else:
+        log("no Skill in the export: skills.json not built - the profile's skills (PLAN-tracker step 6) need it")
     if (export / "Slots" / "item" / "items.json").exists():
         from .perception.slots import build_pack
         man["slots"] = build_pack(export / "Slots", new / "slots", log)
@@ -576,7 +653,25 @@ def changes(old: Path, new: Path) -> list[str]:
                 out.append(f"{kind[:-1]} {i} {jb.get('name') or ''}: {'; '.join(what)}")
     out += _item_changes(old, new)
     out += _slot_changes(old, new)
+    out += _skill_changes(old, new)
     return out or ["no changes"]
+
+
+def _skill_changes(old: Path, new: Path) -> list[str]:
+    """Skills added / removed, and per changed skill which of its parts differ (a level's numbers: the levels)."""
+    have = [(r / "skills.json").exists() for r in (old, new)]
+    if not any(have):
+        return []
+    if not all(have):
+        return ["skills: " + ("first build" if have[1] else "removed")]
+    a, b = (json.loads((r / "skills.json").read_text(encoding="utf-8"))["skills"] for r in (old, new))
+    out = [f"skills {label}: {' '.join(sorted(ids, key=int))}"
+           for label, ids in (("added", set(b) - set(a)), ("removed", set(a) - set(b))) if ids]
+    for i in sorted(set(a) & set(b), key=int):
+        what = [k for k in sorted(set(a[i]) | set(b[i])) if a[i].get(k) != b[i].get(k)]
+        if what:
+            out.append(f"skill {i} {b[i].get('name') or ''}: {', '.join(what)}")
+    return out
 
 
 def _slot_changes(old: Path, new: Path) -> list[str]:
