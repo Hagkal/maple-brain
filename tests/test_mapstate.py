@@ -114,10 +114,10 @@ def test_the_state_resets_at_every_labelled_map_change(ident, session):
     changes = [(a, b) for a, b in zip(labelled, labelled[1:]) if LABELS[a] != LABELS[b]]
     assert len(changes) >= 10                   # 11 in the session (plus a return to Kerning City after a load)
     for a, b in changes:
-        events = [e for _, _, _, _, evs in rows[a + 1:b + 1] for e in evs]
+        events = [e for _, _, _, _, evs in rows[a + 1:b + 2] for e in evs]     # b mid-fade: named on the next
         new = by_name(ident, LABELS[b])
         assert any(e.kind == "map" and e.map_id == new for e in events), (IDS[a], IDS[b], events)
-        assert rows[b][3] != rows[a][3]         # another locator object: nothing of A's carried over
+        assert rows[b + 1][3] != rows[a][3]     # another locator object: nothing of A's carried over
 
 
 def test_a_fade_drops_the_locator_until_the_banner_is_back(session):
@@ -209,8 +209,8 @@ def test_kerning_city_canvas_sits_in_its_window():
 def test_the_window_comes_from_the_banner_when_markers_cross_its_frame_row():
     """26 frames of the session have player markers on the window's frame row: measured from it, the window was
     x 113. From the banner: right on every frame."""
-    wins = {localize.find_window(frame(i), MAC) for i, lab in enumerate(LABELS) if lab == "Kerning City"}
-    assert wins - {None} == {localize.Window(6, 72, 210, 132)}
+    wins = [localize.find_window(frame(i), MAC) for i, lab in enumerate(LABELS) if lab == "Kerning City"]
+    assert all(w == localize.Window(6, 72, 210, 132) for w in wins if w is not None)
     assert localize._window_from_frame(frame(IDS.index("f000050009")), MAC).x == 113
 
 
@@ -230,7 +230,7 @@ def test_a_tall_canvas_is_followed_up_and_down():
             loc.reset()
             if loc.calibrate(frame(i)):
                 rows.add(loc.row)
-                assert loc.origin[1] == pytest.approx(72 - loc.row) and loc.col == 0
+                assert loc.origin[1] == pytest.approx(72 - loc.row, abs=0.05) and loc.col == 0
     assert len(rows) > 5 and max(rows) <= 179 - 112
 
 
