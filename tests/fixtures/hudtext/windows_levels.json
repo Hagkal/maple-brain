@@ -1,0 +1,17 @@
+{
+ "_about": "Level read by eye on the existing 1366x768 Windows fixtures (paths under tests/fixtures). They are rescaled by the capture (boxes 1 px left of the Mac ones, glyphs blurred) and most are JPEG; they are the only frames showing the digits 0, 3, 4, 5 and 6.",
+ "../../docs/img/screen.png": 30,
+ "edge_ghost/ghost_58.1.jpg": 30, "edge_ghost/ghost_air1_57.5.jpg": 30, "edge_ghost/real_press1_112.9.jpg": 30,
+ "edge_ghost/real_react1_47.8.jpg": 30,
+ "exp_24_56.jpg": 3, "exp_3_51.jpg": 3, "exp_88_24.jpg": 2, "hp_0_dead.jpg": 2, "hp_30_of_66_two_mob_bars.png": 2,
+ "hp_60_of_66.jpg": 2, "library_grass.jpg": 5,
+ "lie_detector_blue_game.jpg": 9, "lie_detector_blue_none.jpg": 9, "lie_detector_blue_panel.jpg": 9,
+ "lie_detector_game.jpg": 6, "lie_detector_none.jpg": 6, "lie_detector_panel.jpg": 6, "lie_detector_question.jpg": 16,
+ "look_snails/f087.png": 2, "look_snails/f088.png": 2, "look_snails/f089.png": 2, "look_snails/f090.png": 2,
+ "perf_ant4/*.jpg": 30,
+ "perion_slope_stump.jpg": 10, "perion_stumps.png": 10,
+ "quickslot_hp_potions_4.jpg": 6, "quickslot_no_potions.jpg": 4, "quickslot_tooltip_over_end.jpg": 6,
+ "ribbon_pig_hit.jpg": 12, "ribbon_pig_move.jpg": 12, "ribbon_pig_stand2.jpg": 12,
+ "self_bridge.jpg": 4, "self_dim_on_grass.jpg": 4, "self_hidden_behind_basket.jpg": 4, "self_normal.png": 2,
+ "self_under_cloud.jpg": 11, "self_under_cloud_swing.jpg": 11, "sprites_six_unhit.jpg": 5
+}
