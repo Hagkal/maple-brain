@@ -94,6 +94,7 @@ class Rig:
     self_tag: np.ndarray
     locator: object = None          # nav.localize.MinimapLocator (with a map): our map position / platform
     ident: object = None            # nav.identify.MapIdentifier: no --map -> the map is recognised on every start
+    watch: object = None            # nav.identify.MapIdentifier whose banner reader checks the map during a hunt
     maps: dict = None               # map id -> (sprites, locator), loaded once per process
 
 
@@ -197,16 +198,52 @@ def _setup(cfg: Config, say, focus: bool):
         if not _load_map(rig, cfg.perception.map_id, say):
             return None
         say(f"map fixed by --map: {cfg.perception.map_id}")
+        if (ASSETS / "mcw" / "manifest.json").exists():    # still watched: the banner says when we leave it
+            from ..nav.identify import MapIdentifier
+            rig.watch = MapIdentifier.load(ASSETS / "mcw")   # raises if the banner letters / Pillow / font are missing
     else:
         from ..nav.identify import MapIdentifier
-        rig.ident = MapIdentifier.load(ASSETS / "mcw")
+        rig.ident = MapIdentifier.load(ASSETS / "mcw")       # raises if the banner letters / Pillow / font are missing
         if rig.ident.canvases:
             say(f"no --map: the map is recognised from the minimap at every start ({len(rig.ident.canvases)} maps)")
+            rig.watch = rig.ident
         else:
             rig.ident = None
             say("no --map and no minimaps on disk (`assets build`): mobs are only known by HP bars, motion "
                 "and the learned library")
     return rig
+
+
+def _map_state(rig: "Rig", save_to: Path | None = None):
+    """The hunt's map kept honest (nav/mapstate.py): its banner read ~2 times a second, the locator dropped when
+    the banner fades or names another map. None without a banner reader (no assets; test stand-ins)."""
+    watch, hunt_map = rig.watch, rig.cfg.perception.map_id
+    if watch is None or hunt_map is None or not hasattr(watch, "banner_reader"):
+        return None
+    from ..nav.mapstate import MapState
+
+    def make(map_id):                       # only the hunt's own map gets a locator: another map ends the hunt
+        if map_id != hunt_map or rig.locator is None:
+            return None
+        rig.locator.reset()
+        return rig.locator
+    state = MapState(watch, make, save_unknown=save_to)
+    state.start(hunt_map)
+    return state
+
+
+def _watch_map(state, perceiver, rig: "Rig", frame, t: float, say) -> str | None:
+    """One tick of the map state: the perceiver gets the locator only while the banner agrees we're on the hunt's
+    map (none while it's fading or unreadable: no map position rather than a wrong one). A status when another map
+    is named: the hunt ends (its sprites and footholds are the old map's)."""
+    n = len(state.events)
+    state.update(frame, t)
+    for e in state.events[n:]:
+        say(f"map: {e.kind} {e.map_id if e.map_id is not None else ''} - {e.why}")
+    perceiver.locator = state.locator if state.map_id == rig.cfg.perception.map_id else None
+    if state.map_id is not None and state.map_id != rig.cfg.perception.map_id:
+        return f"map changed: now {state.map_id} {_map_name(state.map_id)}"
+    return None
 
 
 class _NoKeys:
@@ -243,6 +280,7 @@ def _hunt(rig: Rig, rec: Recorder, t0: float, until, observe: bool = False) -> s
     if rig.locator is not None:
         rig.locator.origin = None       # the screen crop is re-measured per hunt: the canvas may sit a fraction off
     perceiver = Perceiver(cfg, rig.self_tag, rig.sprites, lie_detector=rig.lie, drops=drops, locator=rig.locator)
+    maps = _map_state(rig, rec.out)
     brain = Brain(cfg, hz=hz, navmap=rig.locator.navmap if rig.locator is not None else None)
     if brain.navmap is not None and cfg.nav.seek_spawns:          # per map, per hunt (the map recognised at F7)
         c = brain.navmap.spawn_center()
@@ -271,6 +309,12 @@ def _hunt(rig: Rig, rec: Recorder, t0: float, until, observe: bool = False) -> s
                     raise FocusLost()
                 frames_n += 1
                 tg = time.perf_counter()
+                if maps is not None:
+                    left = _watch_map(maps, perceiver, rig, frame, tg - t0, say)
+                    if left is not None:
+                        ex.release_all()
+                        status = left
+                        break
                 obs = perceiver.observe(frame, time.perf_counter() - t0, screen.cursor())
                 tp = time.perf_counter()
                 actions = [] if observe else brain.step(obs)

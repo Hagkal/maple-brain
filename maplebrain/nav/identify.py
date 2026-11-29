@@ -19,9 +19,11 @@ A winner needs a minimum correlation and a lead over any other fitting map, aver
    part that differs. Not OCR: it only chooses among the tied maps.
 0. **First, the banner's name** (`banner.BannerReader`): the larger minimap prints the map's name above the window,
    and that is the game's own answer. Read letter by letter on exact client pixels, it names the map by itself when
-   it matches one map's name. When it matches several (a letter not yet harvested), only their minimaps are
-   compared below; when there is no banner to read (the compact minimap, a covered or fading one, compressed
-   video), every map's is.
+   it matches one map's name (every map of manifest.json, with a minimap picture or not). When it matches several
+   (a letter not yet harvested), only their minimaps are compared below; when there is no banner to read (the
+   compact minimap, a covered or fading one, compressed video), every map's is. A banner read but matching no
+   name is no answer: the picture would only guess (MapMatch.banner keeps the read, to save its crop).
+`MapMatch.source` says which path answered: "banner", "banner+minimap" or "minimap".
 """
 import json
 import os
@@ -31,7 +33,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .localize import EDGE, MIN_OPAQUE, Window, find_window, scroll_row
+from . import banner as _banner
+from .localize import EDGE, MIN_OPAQUE, Layout, Window, find_window, scroll_row
 
 NAME_FONT = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arialbd.ttf"
 if not NAME_FONT.exists() and Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf").exists():
@@ -52,6 +55,8 @@ class MapMatch:
     origin: tuple | None = None   # screen (x, y) of the canvas' top-left (above the window if it's scrolled down)
     why: str = ""                 # why there's no winner
     fits: list = field(default_factory=list)   # [(score, map_id)] of every map whose size fits the frame
+    source: str = ""              # what answered (or abstained): "banner", "banner+minimap", "minimap"
+    banner: object = None         # banner.BannerRead of the last frame read (UNKNOWN: its crop is worth saving)
 
 
 @dataclass
@@ -180,30 +185,47 @@ def _centred_x(gray: np.ndarray, win: Window, cw: int) -> int | None:
     return at
 
 
+def check_capabilities() -> None:
+    """Fail loudly, at load time, when a reader would otherwise switch itself off: the banner's letters, Pillow and
+    the name font (the look-alike tie-break). Before, each one missing silently dropped to a weaker path."""
+    _banner.load_glyphs()                               # raises FileNotFoundError
+    try:
+        from PIL import ImageFont
+    except ImportError as e:
+        raise RuntimeError("Pillow is missing (pip install pillow): look-alike minimaps can't be told apart") from e
+    try:
+        ImageFont.truetype(str(NAME_FONT), NAME_SIZE)
+    except OSError as e:
+        raise RuntimeError(f"name font missing: {NAME_FONT} (Arial Bold): look-alike minimaps can't be told apart") \
+            from e
+
+
 class MapIdentifier:
     def __init__(self, canvases: dict[int, np.ndarray], min_score: float = 0.5, lead: float = 0.05,
-                 min_opaque: int = MIN_OPAQUE, names: dict[int, str] | None = None):
+                 min_opaque: int = MIN_OPAQUE, names: dict[int, str] | None = None, layout: Layout | None = None):
         """canvases: BGRA (or BGR) pictures by map id. `min_opaque`: canvases with fewer opaque pixels can't be told
-        apart and are left out. `names`: map names (map.json "name") to break ties between look-alike minimaps."""
+        apart and are left out. `names`: map names (map.json "name"), every map's: the banner names maps without a
+        minimap picture too, and look-alike minimaps are told apart by them. `layout`: where the minimap can be."""
         self.names = names or {}
         full = {k: _canvas(c) for k, c in canvases.items()}
         self.canvases = {k: c for k, c in full.items() if c.n >= min_opaque}
         self.min_score, self.lead, self.min_opaque = min_score, lead, min_opaque
+        self.layout = layout
         self._banner = None
 
     @classmethod
-    def load(cls, root: Path, **kw) -> "MapIdentifier":
-        """Every maps/<id>/minimap.png under `root` (assets/mcw)."""
-        canvases, names = {}, {}
+    def load(cls, root: Path, check: bool = True, **kw) -> "MapIdentifier":
+        """Every maps/<id>/minimap.png under `root` (assets/mcw); names of every map in its manifest.json. `check`:
+        raise if the banner letters, Pillow or the name font are missing (check_capabilities)."""
+        if check:
+            check_capabilities()
+        canvases = {}
         for p in (Path(root) / "maps").glob("*/minimap.png"):
             img = cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_UNCHANGED)
             if img is not None and img.ndim == 3:
                 canvases[int(p.parent.name)] = img
-                try:
-                    names[int(p.parent.name)] = json.loads((p.parent / "map.json").read_text(encoding="utf-8"))["name"]
-                except (OSError, ValueError, KeyError):
-                    pass
-        return cls(canvases, names=kw.pop("names", names), **kw)
+        names = kw.pop("names", None) or _banner.manifest_names(root)
+        return cls(canvases, names=names, **kw)
 
     def fits(self, frame, win: Window) -> dict[int, tuple]:
         """Every map the measured window can be showing: {map id: (score, canvas' screen x, canvas' screen y)}."""
@@ -224,40 +246,59 @@ class MapIdentifier:
         return best
 
     def identify(self, frames) -> MapMatch:
-        """One frame or a list of them (taken a moment apart): scores averaged over the frames where the window was
-        found (a map that doesn't fit in one of them scores 0 there), then checked against the banner's name."""
-        if not self.canvases:
-            return MapMatch(None, why="no minimaps on disk (assets build)")
+        """One frame or a list of them (taken a moment apart). The banner first: one name -> that map; several ->
+        their minimaps decide; read but no known name, or frames that disagree -> no answer. No banner in any frame
+        -> the minimap picture: scores averaged over the frames where the window was found (a map that doesn't fit
+        in one of them scores 0 there)."""
         if isinstance(frames, np.ndarray):
             frames = [frames]
-        names = self.banner_names(frames)
-        if names:
+        reads = self.banner_reads(frames)
+        last = reads[-1] if reads else None
+        if any(r.status == _banner.UNKNOWN for r in reads):
+            r = next(r for r in reads if r.status == _banner.UNKNOWN)
+            return MapMatch(None, why=f"the banner reads /{r.pattern}/, no known map's name", source="banner",
+                            banner=r)
+        cands = [r for r in reads if r.status == _banner.CANDIDATES]
+        if cands:
+            names = frozenset.intersection(*(r.names for r in cands))
+            if not names:
+                return MapMatch(None, why="the banners of these frames disagree", source="banner", banner=last)
             ids = [k for k, n in self.names.items() if n in names]
             if len(ids) == 1:
-                return MapMatch(ids[0], 1.0, why="read from the banner's name")
-            if ids:                                              # several maps: their minimaps decide
-                m = self._by_minimap(frames, only=set(ids))
-                if m.map_id is None:
-                    m.why = f"the banner reads one of {sorted(names)}; {m.why}"
-                return m
-        return self._by_minimap(frames)
+                return MapMatch(ids[0], 1.0, why="read from the banner's name", source="banner", banner=last)
+            m = self._by_minimap(frames, only=set(ids))          # several maps: their minimaps decide
+            m.source, m.banner = "banner+minimap", last
+            if m.map_id is None:
+                m.why = f"the banner reads one of {sorted(names)}; {m.why}"
+            return m
+        if not self.canvases:
+            return MapMatch(None, why="no banner, and no minimaps on disk (assets build)", source="minimap", banner=last)
+        m = self._by_minimap(frames)
+        m.source, m.banner = "minimap", last
+        return m
+
+    def banner_reader(self):
+        if self._banner is None:
+            self._banner = _banner.BannerReader(self.names.values())
+        return self._banner
+
+    def banner_reads(self, frames) -> list:
+        """banner.BannerRead of each frame."""
+        return [self.banner_reader().read(fr) for fr in frames]
 
     def banner_names(self, frames) -> set[str] | None:
         """The map names the banners in `frames` agree on, or None (no banner read, or frames that disagree)."""
-        if self._banner is None:
-            from .banner import BannerReader
-            self._banner = BannerReader(self.names.values())
-        reads = [r for r in (self._banner.names(fr) for fr in frames) if r is not None]
+        reads = [r for r in self.banner_reads(frames) if r.status != _banner.ABSENT]
         if not reads:
             return None
-        common = set.intersection(*reads)
-        return common or None
+        common = frozenset.intersection(*(r.names for r in reads))
+        return set(common) or None
 
     def _by_minimap(self, frames, only: set | None = None) -> MapMatch:
         """The map whose minimap picture the window shows; among `only` when given."""
         found = []
         for fr in frames:
-            win = find_window(fr)
+            win = find_window(fr, self.layout)
             f = self.fits(fr, win) if win is not None else None
             if f and only is not None:
                 f = {k: v for k, v in f.items() if k in only}
