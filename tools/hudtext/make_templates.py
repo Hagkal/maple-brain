@@ -32,7 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from maplebrain.perception import hudtext  # noqa: E402
-from maplebrain.perception.hud import NUM_Y, EXP_ROWS, _green_cols  # noqa: E402
+from maplebrain.perception.hud import NUM_Y, EXP_ROWS  # noqa: E402
+from maplebrain.perception.hudtext import green_cols  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures"
 HUDTEXT = FIX / "hudtext"
@@ -101,7 +102,7 @@ def build_pct_glyphs(mac) -> dict:
         if not lab["lossless"] or lab["exp_pct"] is None:
             continue
         x0, x1 = hudtext.PCT_X
-        cols = np.nonzero(_green_cols(frame, x0, x1))[0]
+        cols = np.nonzero(green_cols(frame, x0, x1))[0]
         if len(cols) == 0:                          # dimmed by a map change: the brackets aren't green enough
             continue
         left = x0 + int(cols[0])

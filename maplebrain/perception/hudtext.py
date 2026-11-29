@@ -18,7 +18,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .hud import EXP_CELL, EXP_ROWS, EXP_TEXT, NUM_Y, _green_cols
+from .hud import EXP_CELL, EXP_ROWS, EXP_TEXT, NUM_Y
+
+
+def green_cols(frame, x0, x1, y=NUM_Y):
+    """Columns of x0..x1 holding the HUD's green bracket colour (at least 2 lit rows).
+    The same test as hud.py's original `_green_cols`, kept here so this module doesn't depend on
+    a private helper of hud.py (Hagkal/maple-brain#4 replaces it)."""
+    h = cv2.cvtColor(frame[y:y + EXP_ROWS, x0:x1], cv2.COLOR_BGR2HSV)
+    return (((h[..., 0] >= 30) & (h[..., 0] <= 75) & (h[..., 1] > 45) & (h[..., 2] > 60)).sum(axis=0) >= 2)
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
@@ -203,7 +211,7 @@ def _read_pct_at(g, left, n) -> tuple:
 def read_exp_pct(frame) -> Reading:
     """The EXP percentage, e.g. 71.7, from the HUD's "[71.70%]", or value None when unsure."""
     x0, x1 = PCT_X
-    cols = np.nonzero(_green_cols(frame, x0, x1))[0]
+    cols = np.nonzero(green_cols(frame, x0, x1))[0]
     if len(cols) < 2:
         return Reading(None, 0.0, 0.0, "no green brackets")
     pieces = [x0 + int(p[0]) for p in np.split(cols, np.nonzero(np.diff(cols) > 1)[0] + 1)]
