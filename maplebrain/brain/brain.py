@@ -23,6 +23,11 @@ from ..perception.perceiver import Observation
 from .actions import Forget, Hold, Learn, Look, Release, Stop, Tap, Track, Untrack
 
 
+def pct(share) -> str:
+    """A share for the log: '45%', or '?' when it wasn't read (obs.hp / obs.mp None)."""
+    return "?" if share is None else f"{share:.0%}"
+
+
 @dataclass
 class Target:
     rel_dx: float
@@ -313,7 +318,7 @@ class Brain:
         (a pickup tap doesn't release it). A burst starts only while walking and is tapped out even if we stop;
         swinging cancels it."""
         cfg, z, tm, t = self.cfg, self.cfg.zones, self.cfg.timing, obs.t
-        if not self._sight() or obs.me is None or self._swinging() or \
+        if not self._sight() or obs.me is None or obs.drops is None or self._swinging() or \
                 any(isinstance(a, Stop) for a in acts):
             self.pass_taps = 0                                  # swinging / stopped: no more Z
             return []
@@ -385,9 +390,11 @@ class Brain:
             self.skill_hold = None
         if mp is not None and need:
             out_of_mp, enough = mp < need, mp >= need
-        else:
+        elif obs.mp is not None:
             out_of_mp, enough = obs.mp < s.basic_below_mp, obs.mp >= s.skill_again_mp
-        what = f"MP {mp}" if mp is not None else f"MP {obs.mp:.0%}"
+        else:
+            out_of_mp = enough = False                                # MP unknown: keep the attack we have
+        what = f"MP {mp}" if mp is not None else f"MP {pct(obs.mp)}"
         if self.attack_key == skill and out_of_mp and not self._have("MP", obs):
             self.attack_key = basic
             self.stats["basic_switches"] += 1
@@ -418,6 +425,8 @@ class Brain:
                 ("HP", obs.hp, obs.hp_potions, cfg.safety.hp_potion_at, cfg.keys.hp_potion),
                 ("MP", obs.mp, obs.mp_potions, cfg.safety.mp_potion_at, cfg.keys.mp_potion)):
             chk = self.potion_check.get(kind)
+            if level is None:                                   # not read this frame: no press on a guess, and
+                continue                                        # a press being judged waits for a real read
             if chk is not None:
                 chk[2] = max(chk[2], level)
                 if t - chk[0] < tm.potion_verify_s:
@@ -457,14 +466,15 @@ class Brain:
 
     def _step(self, obs: Observation) -> list:
         cfg, t = self.cfg, obs.t
-        if self.prev_hp_raw is not None and obs.hp_raw < self.prev_hp_raw - 0.005:
-            self.damaged_at = t
-        self.prev_hp_raw = obs.hp_raw
+        if obs.hp_raw is not None:                           # unread HP: no verdict, the last read stays the base
+            if self.prev_hp_raw is not None and obs.hp_raw < self.prev_hp_raw - 0.005:
+                self.damaged_at = t
+            self.prev_hp_raw = obs.hp_raw
         damaged = t - self.damaged_at < 0.6                  # remembered briefly (a Look re-asks in the same tick)
         self.damaged = damaged
 
         # 1. safety: with HP potions we fight on and drink at hp_potion_at; none left -> stop at hp_stop
-        if obs.hp < cfg.safety.hp_stop and not self._have("HP", obs):
+        if obs.hp is not None and obs.hp < cfg.safety.hp_stop and not self._have("HP", obs):
             return self._release() + [Stop(f"HP {obs.hp:.0%} below {cfg.safety.hp_stop:.0%} and no HP potions left")]
 
         # 2. can't see ourselves
@@ -593,7 +603,7 @@ class Brain:
             # Stump in sight). Drops are private in Classic World: they wait; SEEK collects them when no mob is
             # around. Only a drop right at our feet is taken first.
             mobs = [b for b in obs.known_mobs if self._pickable(obs, b, px)]
-            if mobs and not any(abs(cx(d) - px) <= z.loot_vs_mob for d in obs.drops):
+            if mobs and not any(abs(cx(d) - px) <= z.loot_vs_mob for d in obs.drops or ()):
                 self.mode = "SEEK"
                 return self._release() + self._engage(obs, min(mobs, key=lambda b: abs(cx(b) - px)),
                                                       "mob in sight -> mobs before loot")
@@ -675,7 +685,7 @@ class Brain:
         self.bad_drops = [b for b in self.bad_drops if b[0] > t]
         self.drop_bursts = [b for b in self.drop_bursts if b[0] > t]
         out = []
-        for d in obs.drops:
+        for d in obs.drops or ():                          # unknown (None): nothing to walk to on a guess
             rel = cx(d) - px
             if not -z.same_level <= bottom(d) - obs.me[1] <= 12:
                 continue                                   # not on our floor: can't stand on it
@@ -751,7 +761,7 @@ class Brain:
                 return self._give_up_drop(obs, "past a wall / the leash")
             return self._hold(key)
         if self.loot_phase == "walk":
-            seen = [d for d in obs.drops if abs(self.odo + cx(d) - px - self.loot_tw) < z.drop_same]
+            seen = [d for d in obs.drops or () if abs(self.odo + cx(d) - px - self.loot_tw) < z.drop_same]
             if seen:                                                     # aim at where we see it now
                 near = min(seen, key=lambda d: abs(self.odo + cx(d) - px - self.loot_tw))
                 self.loot_tw = self.odo + cx(near) - px
@@ -786,8 +796,8 @@ class Brain:
                     self.loot_phase, self.loot_check_at = "check", t + self.hz.vary(tm.loot_check_s)
             return self._release() + [Tap(cfg.keys.pickup, tm.pickup_press_s)]
         if self.loot_phase == "check":
-            if t < self.loot_check_at:
-                return []
+            if t < self.loot_check_at or obs.drops is None:
+                return []                                  # (drops unknown: gone or not can't be told; look again)
             left = [d for d in obs.drops if abs(self.odo + cx(d) - px - self.loot_tw) < z.drop_same]
             if not left:
                 self.loot_got += 1
@@ -807,7 +817,7 @@ class Brain:
         self.loot_settle = self.hz.vary(tm.slide_settle_s) if self.held in ("left", "right") else 0.0
         self.loot_phase, self.loot_stop_at, self.loot_walk_since = "settle", obs.t, None
         rel = self.loot_tw - self.odo
-        others = sum(1 for d in obs.drops if obs.me is not None
+        others = sum(1 for d in obs.drops or () if obs.me is not None
                      and abs(cx(d) - obs.me[0] - rel) <= self.cfg.zones.pile_px) - 1
         self.loot_taps = 0
         self.final_taps = min(tm.taps_cap, self.hz.count(tm.drop_taps_min, tm.drop_taps_max) + max(0, others))
@@ -824,7 +834,7 @@ class Brain:
             self.knock_until = t + self.hz.vary(tm.knock_s)
             self.swing_count, self.swing_until = 0, -1e9
             self.stats["blind_swings"] += 1
-            self._say(obs, f"hit by something unseen (HP {obs.hp:.0%}) -> back to where it hit us, swing there")
+            self._say(obs, f"hit by something unseen (HP {pct(obs.hp)}) -> back to where it hit us, swing there")
         if t >= self.recover_until:
             return None
         if t < self.knock_until:                                                # still being knocked back
@@ -1059,7 +1069,7 @@ class Brain:
                 pick = min(pool, key=lambda b: abs(cx(b) - px))
                 if t < self.pause_until and abs(cx(pick) - px) > cfg.zones.hold_max and not self.damaged:
                     return self._release() if self.held is not None else []   # just finished looting: a beat
-                return self._engage(obs, pick, f"SEEK -> ENGAGE ({len(pool)} candidates, HP {obs.hp:.0%})")
+                return self._engage(obs, pick, f"SEEK -> ENGAGE ({len(pool)} candidates, HP {pct(obs.hp)})")
             return self._walk_on(obs)
         if not pool and obs.moving is None:
             self.stats["looks"] += 1
@@ -1069,7 +1079,7 @@ class Brain:
         if pool:
             self.idle_looks = 0
             pick = min(pool, key=lambda b: abs(cx(b) - px))
-            return self._engage(obs, pick, f"SEEK -> ENGAGE ({len(pool)} candidates, HP {obs.hp:.0%})")
+            return self._engage(obs, pick, f"SEEK -> ENGAGE ({len(pool)} candidates, HP {pct(obs.hp)})")
         if obs.moving is None or (obs.look_align or 0) < cfg.perception.min_align:
             return self._release()                         # unsteady look: try again next tick, no counting
         self.idle_looks += 1
@@ -1129,7 +1139,7 @@ class Brain:
             self.stats["kills"] += 1
             self.stats["level_ups"] += level_up
             self._say(obs, f"kill confirmed - EXP points {before} -> {pts}{' (LEVEL UP)' if level_up else ''} "
-                           f"(#{self.stats['kills']}, HP {obs.hp:.0%})")
+                           f"(#{self.stats['kills']}, HP {pct(obs.hp)})")
             tg.points_at_engage, tg.proven, tg.kill_at = pts, True, t
 
         if obs.target is not None:
