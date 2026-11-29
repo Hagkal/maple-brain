@@ -162,10 +162,31 @@ def _inside(p, box) -> bool:
 class SpriteDetector:
     def __init__(self, mobs: list, min_score=0.7, quick_score=0.45, blob_range=(0.3, 3.0), max_candidates=8,
                  scale=0.5, good_score=0.85, camo_share=0.25, scan_scale=0.375, camo_frames=15,
-                 quick_cover=0.5, quick_gray=True):
+                 quick_cover=0.5, quick_gray=True, camo_score=0.70, camo_clear_share=0.125, camo_clear_frames=40):
         self.mobs = [m for m in mobs if m.frames and m.hues]
         self.camo_share, self.scan_scale = camo_share, scan_scale   # see camouflaged() / _scan()
-        self.scan_cache, self.camo_ids, self.camo_votes, self.camo_frames = {}, set(), {}, camo_frames
+        self.scan_cache, self.camo_ids, self.camo_frames = {}, set(), camo_frames
+        # the camouflage flag (camouflaged()): set after `camo_frames` frames IN A ROW with the mob's colour over
+        # `camo_share` of the band, cleared after `camo_clear_frames` in a row under `camo_clear_share`; in between
+        # it holds. Was: votes that never decayed and a flag kept for the session (CV review 2026-11-29 #4).
+        # 15 frames ~ 0.75 s and 40 ~ 2 s at the loop's ~20 fps; clear at half the set cut. Measured shares in the band
+        # (session 2026-11-29-00-30-31): Slime 0.27-0.38 on the 3 Ellinia forests (set), 0.12-0.23 in Dungeon, Southern
+        # Forest III (never set); Bubbling on Line 1 <= 0.015.
+        self.camo_clear_share, self.camo_clear_frames = camo_clear_share, camo_clear_frames
+        self.camo_on, self.camo_off, self.share = {}, {}, {}     # mob id -> streaks / the last frame's share
+        # A hit where the mob's colour covers the band (a scan peak, or a colour blob there) must score `camo_score`
+        # on the all-pose match at `scale` (_verify): the colour says nothing there, only the shape does. Was: any
+        # scan peak >= min_score (0.65). Measured on msc-trainer's lossless session 2026-11-29-00-30-31 (the 4 Ellinia
+        # forest maps, 2 s apart, every peak >= 0.6 labelled by eye) and the Perion fixtures:
+        #   scan (0.375x) score   Slime on trunks/foliage/UI <= 0.758 (155 peaks >= 0.65 on 36 frames, f000538005
+        #                         among them); real Slimes 0.72-0.94; real Perion Stumps 0.68-0.78 -> no cut works
+        #                         (the review's 0.85 would drop every Stump in tests/fixtures)
+        #   verify (0.5x, all poses)  false <= 0.673 (201 peaks), Perion false <= 0.50; real Slimes 0.749-0.994
+        #                         (one at 0.652: half behind our character), real Stumps 0.80-0.94, a washed-out
+        #                         Stump (perion_stumps.png x 1216) 0.696
+        # 0.70: 0.027 over the worst false peak; the washed-out Stump is abstained on. Colour blobs on f000538005's
+        # trunk scored 0.650, real Slimes there 0.822 / 0.93.
+        self.camo_score = camo_score
         self.scan_small = {m.mob_id: [self._shrink(*m.frames[k], scale=scan_scale) + (k,) for k in m.scan_idx]
                            for m in self.mobs}
         self.min_score, self.quick_score, self.good_score = min_score, quick_score, good_score
@@ -242,14 +263,26 @@ class SpriteDetector:
 
     def camouflaged(self, hsv, mob: MobSprites) -> bool:
         """The mob's signature colour covers much of the band (perion1/2: Stumps on Perion's brown rock - the blob
-        was the whole floor, 0.1 mobs found per frame): find it by shape instead (`_scan`)."""
-        if mob.mob_id not in self.camo_ids and hue_mask(hsv, mob.hues).mean() > self.camo_share:
-            self.camo_votes[mob.mob_id] = self.camo_votes.get(mob.mob_id, 0) + 1
-            if self.camo_votes[mob.mob_id] >= self.camo_frames:      # not one odd frame (a band of blue sky
-                self.camo_ids.add(mob.mob_id)                         # once flagged Blue Snail in a test)
-        # sticky for the session: on a slope the band is half sky, the share drops below the cut, and the colour
-        # path is still blind there (perion4 9-12 s: Stumps down the slope, never seen, stood "waiting for a spawn")
-        return mob.mob_id in self.camo_ids
+        was the whole floor, 0.1 mobs found per frame): find it by shape instead (`_scan`). Call once per frame.
+
+        Set after `camo_frames` frames in a row over `camo_share` (not one odd frame: a band of blue sky once flagged
+        Blue Snail in a test). Held while the share sits between the two cuts: on a slope the band is half sky, the
+        share drops below the cut and the colour path is still blind there (perion4 9-12 s: Stumps down the slope,
+        never seen, stood "waiting for a spawn"). Cleared after `camo_clear_frames` frames in a row under
+        `camo_clear_share` (the background changed: another part of the map, a map change)."""
+        mid = mob.mob_id
+        share = self.share[mid] = float(hue_mask(hsv, mob.hues).mean())
+        if share > self.camo_share:
+            self.camo_on[mid], self.camo_off[mid] = self.camo_on.get(mid, 0) + 1, 0
+            if self.camo_on[mid] >= self.camo_frames:
+                self.camo_ids.add(mid)
+        elif share < self.camo_clear_share:
+            self.camo_on[mid], self.camo_off[mid] = 0, self.camo_off.get(mid, 0) + 1
+            if self.camo_off[mid] >= self.camo_clear_frames:
+                self.camo_ids.discard(mid)
+        else:
+            self.camo_on[mid] = 0                     # a streak needs frames in a row; the flag itself holds
+        return mid in self.camo_ids
 
     def candidates(self, hsv, mob: MobSprites) -> list:
         """Centres (x, y) of blobs in the mob's signature colours."""
@@ -263,8 +296,8 @@ class SpriteDetector:
 
     def _scan(self, band, mob: MobSprites, y0: int) -> list:
         """[(score, mob_id, box)] of a camouflaged mob: every distinct pose (both ways) slid over the whole band,
-        peaks >= min_score one mob-width apart. Each pose matters (perion2: a Stump in its move_1 pose scored 0.95
-        and <= 0.51 with every other frame). ~3.5 ms per pose; mobs drawn alike (Stump / Dark Stump) share one
+        peaks >= min_score one mob-width apart (candidates: find() checks each with `_verify`). Each pose matters
+        (perion2: a Stump in its move_1 pose scored 0.95 and <= 0.51 with every other frame). ~3.5 ms per pose; mobs drawn alike (Stump / Dark Stump) share one
         scan per frame (`scan_cache`)."""
         if mob.shape_key in self.scan_cache:
             return [(s, mob.mob_id, b, k) for s, _, b, k in self.scan_cache[mob.shape_key]]
@@ -287,6 +320,25 @@ class SpriteDetector:
         self.scan_cache[mob.shape_key] = out
         return out
 
+    def _verify(self, band, mob: MobSprites, box, y0: int, pad=8):
+        """(score, box, pose index) of the best of every pose of `mob` at `scale` around a scan peak's `box` (frame
+        coordinates; `band` = the frame from y0 at `scale`), or None. Colour and finer detail: a round green trunk
+        bulge looks like a Slime at 0.375x, not at 0.5x in colour (numbers: __init__, camo_score)."""
+        sc = self.scale
+        x0, y = max(0, int((box[0] - pad) * sc)), max(0, int((box[1] - y0 - pad) * sc))
+        win = band[y:int((box[1] - y0 + box[3] + pad) * sc) + 1, x0:int((box[0] + box[2] + pad) * sc) + 1]
+        best = None
+        for k, (t, m) in enumerate(self.small[mob.mob_id]):
+            if win.shape[0] < t.shape[0] or win.shape[1] < t.shape[1]:
+                continue
+            r = cv2.matchTemplate(win, t, cv2.TM_CCOEFF_NORMED, mask=m)
+            r[~np.isfinite(r)] = -1
+            _, s, _, loc = cv2.minMaxLoc(r)
+            if best is None or s > best[0]:
+                full = mob.frames[k][0].shape
+                best = (float(s), (int((x0 + loc[0]) / sc), int(y0 + (y + loc[1]) / sc), full[1], full[0]), k)
+        return best
+
     def find(self, frame, feet, below=0, above=75, exclude=(), with_pose=False) -> list:
         """[(box, mob_id, score)] of mobs in the band from `above` px over `feet` to `below` px under it;
         `with_pose`: [(box, mob_id, score, Pose)] (`feet_of(box, pose)` = the mob's exact feet point)."""
@@ -301,9 +353,16 @@ class SpriteDetector:
         for mob in self.mobs:
             mw, mh = int(mob.max_w * sc) + 1, int(mob.max_h * sc) + 1
             if self.camouflaged(hsv, mob):
-                hits += [h for h in self._scan(band, mob, y0)
-                         if not any(_inside((h[2][0] + h[2][2] / 2, h[2][1] + h[2][3] / 2), e) for e in exclude)]
+                for h in self._scan(band, mob, y0):
+                    if any(_inside((h[2][0] + h[2][2] / 2, h[2][1] + h[2][3] / 2), e) for e in exclude):
+                        continue
+                    v = self._verify(band, mob, h[2], y0)
+                    if v is not None and v[0] >= self.camo_score:
+                        hits.append((v[0], mob.mob_id, v[1], v[2]))
                 continue
+            # its colour all over the band but not flagged (yet / any more): a blob there is no evidence, only the
+            # shape is (f000538005: a Slime blob on a tree trunk matched 0.650 >= min_score)
+            need = self.camo_score if self.share[mob.mob_id] > self.camo_share else self.min_score
             for cx_, cy_ in self.candidates(hsv, mob):
                 if any(_inside((cx_ / sc, y0 + cy_ / sc), e) for e in exclude):
                     continue                        # already known (e.g. under an HP bar)
@@ -349,7 +408,7 @@ class SpriteDetector:
                     if best is None or s > best[0]:
                         full = mob.frames[k][0].shape
                         best = (s, (int((wx0 + loc[0]) / sc), int(y0 + (wy0 + loc[1]) / sc), full[1], full[0]), k)
-                if best and best[0] >= self.min_score:
+                if best and best[0] >= need:
                     self.last_frame[mob.mob_id] = best[2]           # mobs walk on: try this pose first next time
                     hits.append((float(best[0]), mob.mob_id, best[1], best[2]))
         hits.sort(reverse=True)
