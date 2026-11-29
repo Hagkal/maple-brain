@@ -69,7 +69,8 @@ def check(obs, prev) -> list[str]:
             bad.append(f"{f}={v} but blind: {obs.blind[f]}")
         if v is not None and a is None:
             bad.append(f"{f}={v} with no age")
-        if prev is not None and v is None and a is not None and getattr(prev, age) is not None:
+        if prev is not None and v is None and a and getattr(prev, age) is not None:    # (a == 0.0: read now, a
+            # value not given yet - the EXP median waits for 3 reads, a new max for its 2nd read)
             want = round(getattr(prev, age) + (obs.t - prev.t), 3)
             if abs(a - want) > 0.002:
                 bad.append(f"{age} {a} while missing, expected {want} (grows with t)")
