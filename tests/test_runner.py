@@ -377,3 +377,23 @@ def test_load_map_from_the_real_assets(monkeypatch):
     assert said[0].startswith("map 42 Maple Road / Snail Hunting Ground III: sprites for Snail (2), Blue Snail (3), "
                               "Red Snail (5)")
     assert rig.cfg.perception.map_id == 42
+
+
+# ---------------------------------------------------------------- whose name tag (review #10, PR #6's templates)
+def test_a_named_character_gets_its_own_tag_or_no_start():
+    import numpy as np
+    from maplebrain.perception.selfpos import load_self_tag
+    said = []
+    cfg = Config()
+    cfg.character = "Kagai"
+    assert np.array_equal(runner._self_tag(cfg, said.append), load_self_tag("Kagai"))
+    cfg.character = "NoSuchCharacter"
+    assert runner._self_tag(cfg, said.append) is None and "NoSuchCharacter" in said[-1]
+
+
+def test_no_character_named_keeps_the_upstream_tag_and_says_so():
+    import numpy as np
+    said = []
+    tag = runner._self_tag(Config(), said.append)
+    assert tag is not None and tag.shape == np.load(runner.ASSETS / "self_tag_gray.npy").shape
+    assert "upstream self tag" in said[-1]

@@ -292,4 +292,6 @@ class Config:
     humanize: Humanize = field(default_factory=Humanize)
     nav: Nav = field(default_factory=Nav)
     combat: Combat = field(default_factory=Combat)
+    character: str = ""             # whose self tag (assets/self_tags/<name>.npy, tools/make_self_tag.py); "" = the
+                                    # upstream author's template, which doesn't find other characters (review #10)
     brain: str = "v1"               # v1 = brain/brain.py (default until v2 wins the A/B); v2 = brain/brain_v2.py
