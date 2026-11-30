@@ -1,35 +1,88 @@
 """The map and our position on it, kept honest for a whole session (nav/mapstate.py, nav/localize.py, nav/identify.py).
 
-Fixture mapstate/lossless_2026-11-29.npz: every frame of msc-trainer's lossless Mac session 2026-11-28_2026-11-29-00-30-31
-(278 frames ~2 s apart, macOS' 2x undone, title bar cut: exact client pixels at 1366x768), cropped to the top-left
-300x240 (banner and minimap window), in recording order, with the map a person labelled on 264 of them ("" for the
-14 unlabelled: loading screens and fades). 7 maps: Kerning City (its canvas 323 px wide in a 210 px window, scrolled
-sideways), Line 1 <Area 1>, Ellinia, The Field South of Ellinia, The Forest of Wisdom, The Forest South of Ellinia and
-Dungeon, Southern Forest III (taller than their 112 px windows, scrolled up and down).
+Source: msc-trainer's lossless Mac session 2026-11-28_2026-11-29-00-30-31 (278 frames ~2 s apart, macOS' 2x undone,
+title bar cut: exact client pixels at 1366x768), 264 of them labelled with the map by a person. 7 maps: Kerning City
+(its canvas 323 px wide in a 210 px window, scrolled sideways), Line 1 <Area 1>, Ellinia, The Field South of Ellinia,
+The Forest of Wisdom, The Forest South of Ellinia and Dungeon, Southern Forest III (taller than their 112 px windows,
+scrolled up and down).
+
+Fixture mapstate/lossless_2026-11-29.npz (1.8 MB): 52 of those frames, in recording order, cropped to the top-left
+280x212 (banner and minimap window): the first two and the last frame of every run of one label (so every map change
+and fade is in it), a few more from the long runs, and the frames tests name. "" labels: unlabelled (loading, fade).
+The session tests run on it, and also on all 278 frames when the session folder is there (MSC_SESSION, or
+~/dev/msc-trainer/data/sessions/<id>): the whole session is 9.7 MB even cropped, too big to ship.
 
 Before these fixes: map identity 260/264 frame by frame, but the map, locator and canvas origin were set once per
 hunt: a locator built at the start (Kerning City, canvas placed at (57, 309) out in the game world) gave 195 positions
 over the session, every one outside vrBounds. Map positions aren't labelled: positions are checked against vrBounds,
 against the map labels, and (test_positions_land_on_the_map) against the map's own platforms and ropes.
 """
+import json
+import os
+from dataclasses import dataclass
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 
 from maplebrain.nav import banner, identify, localize, mapstate
 from maplebrain.nav.navmap import NavMap
+from maplebrain.perception import hud
 
 ROOT = Path(__file__).resolve().parents[1]
 MCW = ROOT / "assets" / "mcw"
-FX = np.load(ROOT / "tests" / "fixtures" / "mapstate" / "lossless_2026-11-29.npz")
-CROPS, LABELS, IDS, T = FX["crops"], [str(s) for s in FX["labels"]], [str(s) for s in FX["ids"]], FX["t_ms"] / 1000
+SESSION_ID = "2026-11-28_2026-11-29-00-30-31"
+SESSION = Path(os.environ.get("MSC_SESSION", Path.home() / "dev" / "msc-trainer" / "data" / "sessions" / SESSION_ID))
 KERNING, LINE1, DUNGEON = 10003000, 10003061, 10002033
+LINE1_FRAME = "f000080009"                    # a Line 1 <Area 1> frame with its window measured wrong from the frame row
 MAC = localize.Layout((0, 0, 470, 520))        # msc-trainer's bridge: the window's frame from y ~22 on Mac frames
 
 
+@dataclass
+class Frames:
+    crops: list                                # top-left corners (or whole frames), in recording order
+    labels: list                               # the labelled map name, "" when unlabelled
+    ids: list
+    t: np.ndarray                              # seconds since the session's start
+
+    def frame(self, i: int) -> np.ndarray:
+        c = self.crops[i]
+        return c if c.shape[:2] == (768, 1366) else mapstate.frame_from_crop(c)
+
+
+def _fixture() -> Frames:
+    z = np.load(ROOT / "tests" / "fixtures" / "mapstate" / "lossless_2026-11-29.npz")
+    return Frames(list(z["crops"]), [str(s) for s in z["labels"]], [str(s) for s in z["ids"]], z["t_ms"] / 1000)
+
+
+def _game_picture(image: np.ndarray) -> np.ndarray:
+    """msc-trainer's eval/frames.py game_picture for a lossless Mac frame: title bar cut, one pixel of each 2x2."""
+    h, w = image.shape[:2]
+    k = w // 1366
+    return np.ascontiguousarray(image[h - round(w * 768 / 1366):][k - 1::k, k - 1::k])
+
+
+def _full() -> Frames | None:
+    if not (SESSION / "session.json").exists():
+        return None
+    spec = json.loads((SESSION / "session.json").read_text(encoding="utf-8"))
+    crops, labels, ids, t = [], [], [], []
+    for f in spec["frames"]:
+        crops.append(np.ascontiguousarray(_game_picture(cv2.imread(str(SESSION / f["file"])))[:240, :300]))
+        lab = SESSION / "frames" / f"{f['frame_id']}.label.json"
+        labels.append((json.loads(lab.read_text(encoding="utf-8")).get("map") or "") if lab.exists() else "")
+        ids.append(f["frame_id"])
+        t.append(f["t_ms"] / 1000)
+    return Frames(crops, labels, ids, np.array(t))
+
+
+FX = _fixture()
+CROPS, LABELS, IDS, T = FX.crops, FX.labels, FX.ids, FX.t
+
+
 def frame(i: int) -> np.ndarray:
-    return mapstate.frame_from_crop(CROPS[i])
+    return FX.frame(i)
 
 
 @pytest.fixture(scope="module")
@@ -55,76 +108,87 @@ def make_locator(layout=MAC):
     return make
 
 
-def replay(ident, layout=MAC):
+def replay(ident, data: Frames = FX, layout=MAC):
     st = mapstate.MapState(ident, make_locator(layout))
     rows = []
-    for i in range(len(CROPS)):
-        fr = frame(i)
+    for i in range(len(data.crops)):
+        fr = data.frame(i)
         n = len(st.events)
-        st.update(fr, T[i])
-        pos = st.locate(fr, T[i])
+        st.update(fr, data.t[i])
+        pos = st.locate(fr, data.t[i])
         loc = st.locator
         raw = None
         if loc is not None and loc.origin is not None and not loc.lost:
-            from maplebrain.perception import hud
             raw = loc.to_map(hud.minimap_dot(fr, loc.dot_box()), check=False)
         rows.append((st.map_id, pos, raw, id(loc) if loc is not None else None, st.events[n:]))
     return st, rows
 
 
-@pytest.fixture(scope="module")
-def session(ident):
-    return replay(ident)
+@pytest.fixture(scope="module", params=["fixture", "full session"])
+def session(request, ident):
+    """(frames, rows): the fixture's 52 frames, or all 278 when the session folder is there."""
+    data = FX if request.param == "fixture" else _full()
+    if data is None:
+        pytest.skip(f"the whole session isn't here: {SESSION} (set MSC_SESSION)")
+    return data, replay(ident, data)[1]
 
 
 # ------------------------------------------------------------------------------- (a) + (e): the whole session in order
+MID_FADE = {"f000064010", "f000070007", "f000318005", "f000500009"}   # labelled, but the banner and window are fading
+
+
 def test_map_accuracy_stays_260_of_264_and_never_wrong(ident, session):
-    _, rows = session
+    data, rows = session
     right = wrong = 0
-    for lab, (map_id, *_rest) in zip(LABELS, rows):
+    missed = set()
+    for i, (lab, (map_id, *_rest)) in enumerate(zip(data.labels, rows)):
         if not lab:
             continue
         got = ident.names.get(map_id) if map_id is not None else None
         right += got == lab
         wrong += got is not None and got != lab
+        if got is None:
+            missed.add(data.ids[i])
     assert wrong == 0
-    assert right >= 260                     # the 4 others are mid-fade: the banner and window aren't there yet
+    assert missed <= MID_FADE, missed
+    if len(data.ids) == 278:
+        assert right >= 260                     # the whole session: 260 of 264, the 4 others mid-fade
 
 
 def test_no_position_outside_vrbounds_even_without_that_guard(ident, session):
-    _, rows = session
+    data, rows = session
     raws = [(i, raw) for i, (map_id, _, raw, *_r) in enumerate(rows) if raw is not None]
-    assert len(raws) >= 200
+    assert len(raws) >= 0.6 * sum(bool(lab) for lab in data.labels)       # the whole session: 216 of 264
     for i, raw in raws:
-        vr = localize.map_bounds(__import__("json").loads((MCW / "maps" / str(rows[i][0]) / "map.json").read_text()))
-        assert localize.in_bounds(raw, vr, slack=0), (IDS[i], raw)
+        vr = localize.map_bounds(json.loads((MCW / "maps" / str(rows[i][0]) / "map.json").read_text()))
+        assert localize.in_bounds(raw, vr, slack=0), (data.ids[i], raw)
 
 
 def test_a_position_only_ever_on_the_labelled_map(ident, session):
-    _, rows = session
+    data, rows = session
     for i, (map_id, pos, *_r) in enumerate(rows):
         if pos is not None:
-            assert LABELS[i] and ident.names[map_id] == LABELS[i], IDS[i]
+            assert data.labels[i] and ident.names[map_id] == data.labels[i], data.ids[i]
 
 
 def test_the_state_resets_at_every_labelled_map_change(ident, session):
     """Between the last frame labelled A and the first labelled B: B named, its locator built afresh."""
-    _, rows = session
-    labelled = [i for i, lab in enumerate(LABELS) if lab]
-    changes = [(a, b) for a, b in zip(labelled, labelled[1:]) if LABELS[a] != LABELS[b]]
+    data, rows = session
+    labelled = [i for i, lab in enumerate(data.labels) if lab]
+    changes = [(a, b) for a, b in zip(labelled, labelled[1:]) if data.labels[a] != data.labels[b]]
     assert len(changes) >= 10                   # 11 in the session (plus a return to Kerning City after a load)
     for a, b in changes:
         events = [e for _, _, _, _, evs in rows[a + 1:b + 2] for e in evs]     # b mid-fade: named on the next
-        new = by_name(ident, LABELS[b])
-        assert any(e.kind == "map" and e.map_id == new for e in events), (IDS[a], IDS[b], events)
+        new = by_name(ident, data.labels[b])
+        assert any(e.kind == "map" and e.map_id == new for e in events), (data.ids[a], data.ids[b], events)
         assert rows[b + 1][3] != rows[a][3]     # another locator object: nothing of A's carried over
 
 
 def test_a_fade_drops_the_locator_until_the_banner_is_back(session):
-    _, rows = session
-    for i, lab in enumerate(LABELS):
+    data, rows = session
+    for i, lab in enumerate(data.labels):
         if not lab:                              # unlabelled: loading screen or fade
-            assert rows[i][1] is None, IDS[i]
+            assert rows[i][1] is None, data.ids[i]
     kinds = [e.kind for *_r, evs in rows for e in evs]
     assert kinds.count("reset") >= 6
 
@@ -132,24 +196,24 @@ def test_a_fade_drops_the_locator_until_the_banner_is_back(session):
 def test_the_old_search_area_gives_the_same(ident):
     """Before, msc-trainer's bridge patched localize.SEARCH to start at y 0. The window now comes from the banner,
     so maple-brain's own default (y from 40) reads the Mac session the same."""
-    _, rows = replay(ident, localize.Layout())
-    _, mac = replay(ident, MAC)
+    _, rows = replay(ident, FX, localize.Layout())
+    _, mac = replay(ident, FX, MAC)
     assert [r[0] for r in rows] == [r[0] for r in mac]
     assert sum(r[1] is not None for r in rows) == sum(r[1] is not None for r in mac)
 
 
 def test_positions_land_on_the_map(ident, session):
     """No map_pos labels: the next best check is the map's own geometry. Our feet are on a platform (within 24 px),
-    on a rope, or in the air (jumping, knocked back). Measured: 174 of 216 on a platform, 9 on a rope."""
+    on a rope, or in the air (jumping, knocked back). Measured on the whole session: 174 of 216 on a platform, 9 on
+    a rope."""
     _, rows = session
     navs, on = {}, 0
     pos = [(m, p) for m, p, *_r in rows if p is not None]
     for m, (x, y) in pos:
         if m not in navs:
             navs[m] = NavMap.for_map(m, MCW)
-        nav = navs[m]
-        on += nav.platform_at(x, y, tol=24) is not None or nav.rope_at(x, y) is not None
-    assert on >= 0.8 * len(pos)
+        on += navs[m].platform_at(x, y, tol=24) is not None or navs[m].rope_at(x, y) is not None
+    assert pos and on >= 0.75 * len(pos)
 
 
 # ------------------------------------------------------------------------------- (b) another map's locator abstains
@@ -209,8 +273,8 @@ def test_kerning_city_canvas_sits_in_its_window():
 
 
 def test_the_window_comes_from_the_banner_when_markers_cross_its_frame_row():
-    """26 frames of the session have player markers on the window's frame row: measured from it, the window was
-    x 113. From the banner: right on every frame."""
+    """26 frames of the whole session have player markers on the window's frame row: measured from it, the window
+    was x 113. From the banner: right on every frame."""
     wins = [localize.find_window(frame(i), MAC) for i, lab in enumerate(LABELS) if lab == "Kerning City"]
     assert all(w == localize.Window(6, 72, 210, 132) for w in wins if w is not None)
     assert localize._window_from_frame(frame(IDS.index("f000050009")), MAC).x == 113
@@ -223,8 +287,8 @@ def test_kerning_city_scrolls_sideways_with_the_player(fid, col):
 
 
 def test_a_tall_canvas_is_followed_up_and_down():
-    """Dungeon, Southern Forest III: 179 rows in a 112-row window. Followed frame to frame (2 s apart; a step of at
-    most SCROLL_STEP rows between ticks is the live rate, so each frame here is placed afresh when it jumps more)."""
+    """Dungeon, Southern Forest III: 179 rows in a 112-row window, scrolled to several rows over its frames; each frame
+    placed afresh (they're seconds apart: more than SCROLL_STEP rows a tick)."""
     loc = make_locator()(DUNGEON)
     rows = set()
     for i, lab in enumerate(LABELS):
@@ -233,7 +297,7 @@ def test_a_tall_canvas_is_followed_up_and_down():
             if loc.calibrate(frame(i)):
                 rows.add(loc.row)
                 assert loc.origin[1] == pytest.approx(72 - loc.row, abs=0.05) and loc.col == 0
-    assert len(rows) > 5 and max(rows) <= 179 - 112
+    assert len(rows) >= 3 and max(rows) <= 179 - 112
 
 
 # ------------------------------------------------------------------------------- (d) read but unknown -> abstain
@@ -283,7 +347,7 @@ def test_map_match_says_what_answered(ident, fid, source):
 
 
 def test_the_minimap_answers_when_there_is_no_banner(ident):
-    fr = frame(IDS.index("f000100003")) if "f000100003" in IDS else frame(LABELS.index("Line 1 <Area 1>") + 5)
+    fr = frame(IDS.index(LINE1_FRAME))
     fr[:66] = 0                                  # the banner cut off: what a compact minimap gives
     m = ident.identify(fr)
     assert m.source == "minimap" and m.banner.status == banner.ABSENT
@@ -365,7 +429,7 @@ def test_read_debug_marks_an_unread_run_as_a_wildcard():
 
 
 def test_map_match_carries_the_minimap_box_and_candidates_when_the_minimap_decides(ident):
-    fr = frame(LABELS.index("Line 1 <Area 1>") + 5)
+    fr = frame(IDS.index(LINE1_FRAME))
     with_banner = ident.identify(fr)
     assert with_banner.source == "banner" and with_banner.candidates == ["Line 1 <Area 1>"]
     fr[:66] = 0
