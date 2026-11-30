@@ -179,6 +179,20 @@ def _init_map(rig: "Rig", say, frames: int = 3, save_to: Path | None = None) -> 
     return _load_map(rig, m.map_id, say)
 
 
+def _self_tag(cfg: Config, say):
+    """Our name tag's template: cfg.character's own (selfpos.load_self_tag; refuse to start without it), or the
+    upstream one when no character is named (it only finds the original author's character)."""
+    if not cfg.character:
+        say("no character named: using the upstream self tag (it only finds its author's character)")
+        return np.load(ASSETS / "self_tag_gray.npy")
+    from ..perception.selfpos import SelfTagMissing, load_self_tag
+    try:
+        return load_self_tag(cfg.character)
+    except SelfTagMissing as e:
+        say(str(e))
+        return None
+
+
 def _setup(cfg: Config, say, focus: bool):
     hwnd = find_window()
     if not hwnd:
@@ -193,7 +207,10 @@ def _setup(cfg: Config, say, focus: bool):
     screen = Screen(hwnd)
     say(f"capture: {screen.kind}{' (' + screen.note + ')' if screen.note else ''}")
     from ..perception.liedetector import LieDetector
-    rig = Rig(cfg, hz, kb, screen, None, LieDetector.load(ASSETS), np.load(ASSETS / "self_tag_gray.npy"))
+    self_tag = _self_tag(cfg, say)
+    if self_tag is None:
+        return None
+    rig = Rig(cfg, hz, kb, screen, None, LieDetector.load(ASSETS), self_tag)
     if cfg.perception.map_id is not None:
         if not _load_map(rig, cfg.perception.map_id, say):
             return None

@@ -57,6 +57,8 @@ class MapMatch:
     fits: list = field(default_factory=list)   # [(score, map_id)] of every map whose size fits the frame
     source: str = ""              # what answered (or abstained): "banner", "banner+minimap", "minimap"
     banner: object = None         # banner.BannerRead of the last frame read (UNKNOWN: its crop is worth saving)
+    minimap_box: tuple | None = None   # debug: the window (x0, y0, x1, y1) the minimap pictures were compared in
+    candidates: list = field(default_factory=list)   # debug: the map names the answer was chosen among
 
 
 @dataclass
@@ -265,9 +267,10 @@ class MapIdentifier:
                 return MapMatch(None, why="the banners of these frames disagree", source="banner", banner=last)
             ids = [k for k, n in self.names.items() if n in names]
             if len(ids) == 1:
-                return MapMatch(ids[0], 1.0, why="read from the banner's name", source="banner", banner=last)
+                return MapMatch(ids[0], 1.0, why="read from the banner's name", source="banner", banner=last,
+                                candidates=sorted(names))
             m = self._by_minimap(frames, only=set(ids))          # several maps: their minimaps decide
-            m.source, m.banner = "banner+minimap", last
+            m.source, m.banner, m.candidates = "banner+minimap", last, sorted(names)
             if m.map_id is None:
                 m.why = f"the banner reads one of {sorted(names)}; {m.why}"
             return m
@@ -311,7 +314,9 @@ class MapIdentifier:
         ranked = sorted(((sum(f.get(k, (0.0,))[0] for f in per) / len(per), k) for k in ids), reverse=True)
         (s, k), (s2, k2) = ranked[0], (ranked[1] if len(ranked) > 1 else (0.0, None))
         origin = next(f[k][1:] for f in per if k in f)
-        m = MapMatch(k, s, k2, s2, origin, fits=ranked)
+        w = found[-1][2]
+        m = MapMatch(k, s, k2, s2, origin, fits=ranked, minimap_box=(w.x, w.y, w.x + w.w, w.y + w.h),
+                     candidates=sorted({self.names.get(kk, str(kk)) for _, kk in ranked}))
         if s < self.min_score:
             m.map_id, m.why = None, "the minimap window fits, but no map's picture matches"
         elif k2 is not None and s - s2 < self.lead:

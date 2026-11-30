@@ -95,6 +95,11 @@ def is_exact(frame, rect: tuple) -> bool:
 def text_lines(frame, rect: tuple | None = None) -> list[np.ndarray]:
     """The banner's text lines as bool ink masks, CELL rows each, cropped to their ink: [street, name] normally.
     `rect`: the banner, when find_banner already found it."""
+    return [m for m, _, _ in _placed_lines(frame, rect)]
+
+
+def _placed_lines(frame, rect: tuple | None = None) -> list[tuple[np.ndarray, int, int]]:
+    """text_lines with where each sits: (mask, frame y of its top row, frame x of its first column)."""
     b = rect or find_banner(frame)
     if b is None:
         return []
@@ -113,7 +118,8 @@ def text_lines(frame, rect: tuple | None = None) -> list[np.ndarray]:
         cell = ink[a:a + CELL]
         if cell.shape[0] < CELL:
             cell = np.pad(cell, ((0, CELL - cell.shape[0]), (0, 0)))
-        out.append(_trim(cell))
+        cols = np.nonzero(cell.any(0))[0]
+        out.append((_trim(cell), y0 + a, x0 + TEXT_X + (int(cols[0]) if len(cols) else 0)))
     return out
 
 
@@ -213,13 +219,17 @@ def _explain(piece: np.ndarray, flat) -> str | None:
 
 def read_line(m: np.ndarray, glyphs: Glyphs) -> re.Pattern:
     """A text line as a pattern over `canon` names: each run's letters, or a wildcard sized by its width."""
-    flat = [(ch, f, max(int(f.sum()), 1)) for ch, forms in glyphs.items() for f in forms]
     parts = []
-    for a, b in _runs(m.any(0)):
-        got = _explain(m[:, a:b], flat)
+    for a, b, got in _read_runs(m, glyphs):
         w = b - a
         parts.append(re.escape(canon(got)) if got is not None else ".{%d,%d}" % (max(1, w // 9), max(1, (w + 1) // 3)))
     return re.compile("".join(parts))
+
+
+def _read_runs(m: np.ndarray, glyphs: Glyphs) -> list[tuple[int, int, str | None]]:
+    """Each run of inked columns of a line: (first column, end column, its letters or None: a wildcard)."""
+    flat = [(ch, f, max(int(f.sum()), 1)) for ch, forms in glyphs.items() for f in forms]
+    return [(a, b, _explain(m[:, a:b], flat)) for a, b in _runs(m.any(0))]
 
 
 ABSENT, UNKNOWN, CANDIDATES = "absent", "unknown", "candidates"
@@ -274,6 +284,19 @@ class BannerReader:
         got = frozenset(n for k, ns in self.by_canon.items() if pat.fullmatch(k) for n in ns)
         return BannerRead(CANDIDATES if got else UNKNOWN, got, b, pat.pattern, True)
 
+    def read_debug(self, frame) -> dict:
+        """What the reader saw, for a live overlay; builds nothing read() uses (state and candidates are read()'s own).
+        Frame coordinates (client px). {box: (x0, y0, x1, y1) | None, state, lines: [{y0, y1, runs: [{x0, x1,
+        read: letters | None (a wildcard)}]}], candidates: [names]}. Lines are read only from an exact banner."""
+        r = self.read(frame)
+        lines = []
+        if r.rect is not None and r.exact:
+            for m, ly, lx in _placed_lines(frame, r.rect):
+                lines.append({"y0": ly, "y1": ly + m.shape[0],
+                              "runs": [{"x0": lx + a, "x1": lx + b, "read": got}
+                                       for a, b, got in _read_runs(m, self.glyphs)]})
+        return {"box": r.rect, "state": r.status, "lines": lines, "candidates": sorted(r.names)}
+
     def names(self, frame) -> set[str] | None:
         """The map names the banner's name line matches ({} when none does); None when there's no banner to read."""
         r = self.read(frame)
@@ -301,3 +324,15 @@ def load_source(path: Path) -> list[tuple[np.ndarray, list[str]]]:
             if key in item:
                 out.append((lines[line], item[key].split(" ")))
     return out
+
+
+_DEBUG_READER: dict = {}
+
+
+def read_debug(frame, reader: "BannerReader | None" = None) -> dict:
+    """BannerReader.read_debug with a reader of every map name in assets/mcw (built once) when none is given."""
+    if reader is None:
+        if "r" not in _DEBUG_READER:
+            _DEBUG_READER["r"] = BannerReader.from_manifest(Path(__file__).resolve().parents[2] / "assets" / "mcw")
+        reader = _DEBUG_READER["r"]
+    return reader.read_debug(frame)

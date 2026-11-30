@@ -145,7 +145,9 @@ def test_positions_land_on_the_map(ident, session):
     navs, on = {}, 0
     pos = [(m, p) for m, p, *_r in rows if p is not None]
     for m, (x, y) in pos:
-        nav = navs.setdefault(m, NavMap.for_map(m, MCW))
+        if m not in navs:
+            navs[m] = NavMap.for_map(m, MCW)
+        nav = navs[m]
         on += nav.platform_at(x, y, tol=24) is not None or nav.rope_at(x, y) is not None
     assert on >= 0.8 * len(pos)
 
@@ -328,3 +330,46 @@ def test_layout_search_area_is_used_and_the_old_global_patch_still_works(monkeyp
     assert localize.find_window(fr, MAC) is not None
     monkeypatch.setattr(localize, "SEARCH", (0, 300, 470, 520))
     assert localize.find_window(fr) is None      # Layout() reads the global late: a bridge's old patch still applies
+
+
+# ------------------------------------------------------------------------------- debug outputs for the live mirror
+def test_read_debug_agrees_with_read_on_every_fixture_frame(ident):
+    reader = ident.banner_reader()
+    for i in range(len(CROPS)):
+        fr = frame(i)
+        r = reader.read(fr)
+        d = reader.read_debug(fr)
+        assert d["state"] == r.status and d["candidates"] == sorted(r.names) and d["box"] == r.rect, IDS[i]
+        if d["box"] is not None and r.exact:
+            x0, y0, x1, y1 = d["box"]
+            assert d["lines"], IDS[i]
+            for line in d["lines"]:
+                assert y0 <= line["y0"] < line["y1"] <= y1
+                for run in line["runs"]:
+                    assert x0 <= run["x0"] < run["x1"] <= x1
+        assert np.array_equal(fr, frame(i))                     # nothing drawn on the frame
+
+
+def test_read_debug_shows_the_letters_in_frame_coordinates():
+    d = banner.read_debug(frame(0))
+    assert d["state"] == banner.CANDIDATES and d["candidates"] == ["Kerning City"]
+    name = d["lines"][-1]
+    assert "".join(run["read"] or "?" for run in name["runs"]).replace(" ", "") == "KerningCity"
+    assert name["runs"][0]["x0"] >= d["box"][0] + banner.TEXT_X
+
+
+def test_read_debug_marks_an_unread_run_as_a_wildcard():
+    glyphs = {ch: f for ch, f in banner.load_glyphs().items() if ch != "K"}
+    d = banner.BannerReader(["Kerning City"], glyphs).read_debug(frame(0))
+    assert d["lines"][-1]["runs"][0]["read"] is None
+
+
+def test_map_match_carries_the_minimap_box_and_candidates_when_the_minimap_decides(ident):
+    fr = frame(LABELS.index("Line 1 <Area 1>") + 5)
+    with_banner = ident.identify(fr)
+    assert with_banner.source == "banner" and with_banner.candidates == ["Line 1 <Area 1>"]
+    fr[:66] = 0
+    m = ident.identify(fr)
+    w = localize.find_window(fr, MAC)            # no banner: measured from the frame row (here x 113: markers on it)
+    assert m.source == "minimap" and m.minimap_box == (w.x, w.y, w.x + w.w, w.y + w.h) and m.candidates
+    assert m.map_id is None or ident.names[m.map_id] in m.candidates
