@@ -95,7 +95,9 @@ def test_windows_fixtures_never_misread_the_level():
             v = hudtext.read_level(im).value
             reads += v is not None
             wrong += v is not None and v != level
-    assert wrong == 0 and reads >= 25            # 27 of 82 read on 2026-11-29: the blurriest JPEGs abstain
+    # 27 of 82 read on 2026-11-29; 24 since the 1, 8 and 9 templates come from lossless frames only (2026-11-30):
+    # three blurry JPEG '2's now lead their runner-up by 0.48 < 0.5 and abstain. The blurriest JPEGs abstain.
+    assert wrong == 0 and reads >= 24
 
 
 def test_a_digit_without_a_template_abstains(monkeypatch):
@@ -151,8 +153,9 @@ def test_blob_sweep_on_the_pct(name):
 
 def test_exp_pct_agrees_with_the_points_on_every_fixture():
     """Within a level, points / % is the EXP to the next level: 13,716 at 18, 2,360 at 11, 3,216 at 12, 1,242 at 9
-    (tools/hudtext/measure.py, every frame of 4 sessions). The fixtures agree to the % shown (2 decimals)."""
-    needed = {18: 13716, 11: 2360, 12: 3216, 9: 1242}
+    (tools/hudtext/measure.py, every frame of 4 sessions); 16,679 at 19 (9,954 at 59.68 %, the live mirror frame).
+    The fixtures agree to the % shown (2 decimals)."""
+    needed = {18: 13716, 11: 2360, 12: 3216, 9: 1242, 19: 16679}
     for name in CLEAN:
         f = frame_of(name)
         lv, pct, pts = hudtext.read_level(f).value, hudtext.read_exp_pct(f).value, hud.exp_points(f)

@@ -49,12 +49,14 @@ LV_PITCH = 12               # an 11 px box + 1 px gap (Mac lossless: 329-339, 34
 LV_CENTER = 340.0           # the boxes are centred: 1 box 335-345, 2 boxes 329-351 (Mac); 328-350 (Windows fixtures)
 LV_CENTER_TOL = 1.5         # (the Windows fixtures are rescaled by the capture: 1 px left of the Mac ones)
 LV_MAX_DIGITS = 3
-# Gates, from tools/hudtext/measure.py (2026-11-29) with the gates off, over 3,701 Mac frames in 4 sessions (levels 9,
-# 11, 12, 18) and 181 boxes of the Mac + Windows fixtures (digits 0-6, 8, 9):
-#   right digit, Mac frames: score >= 0.973, lead >= 0.84; Windows fixtures (rescaled, JPEG): score >= 0.86, lead >= 0.11
-#   leave-one-digit-out (a digit with no template, standing in for the '7' no frame shows): best other <= 0.894
-LV_MIN_SCORE = 0.92         # above every unseen digit's 0.894, below every Mac read's 0.973
-LV_MIN_MARGIN = 0.5         # lead; Mac reads >= 0.84 (the blurriest Windows 0s and 3s fall under it and abstain)
+# Gates, from tools/hudtext/measure.py (2026-11-30) with the gates off, over 3,701 Mac frames in 4 sessions (levels 9,
+# 11, 12, 18), 183 boxes of the Mac + Windows fixtures (digits 0-6, 8, 9) and the live mirror's lossless Lv 19. Digits
+# a lossless frame shows (1, 8, 9) have exact-pixel templates (tools/hudtext/make_templates.py); the others are means.
+#   right digit, Mac frames: score >= 0.973, lead >= 0.85; Windows fixtures (rescaled, JPEG): score >= 0.86, lead >= 0.10
+#   leave-one-digit-out (a digit with no template, standing in for the '7' no frame shows): best other <= 0.920
+#   (a sharp 9 without its template scores 0.920 as an 8: the two exact templates differ by 2 pixels)
+LV_MIN_SCORE = 0.93         # above every unseen digit's 0.920, below every Mac read's 0.973
+LV_MIN_MARGIN = 0.5         # lead; Mac reads >= 0.85 (the blurriest Windows 0s, 2s and 3s fall under it and abstain)
 # The blob sweep (described for the % below; tests/test_hudtext.py) read no level wrong above score 0.93 / lead 0.73, and none passing both gates.
 
 # ---- EXP %: "[71.70%]" in the 6x7 EXP font, between the green brackets after the points ----------------------------
