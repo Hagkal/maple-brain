@@ -2,7 +2,8 @@
 
 | Path | What |
 |---|---|
-| `self_tag.npy`, `self_tag_gray.npy` | our own name tag (JenkinsJob), cropped from live frames |
+| `self_tags/<name>.npy` (+ `<name>.json`, `<name>_preview.png`) | a character's own name tag, grayscale, and where it was cut from; made by `tools/make_self_tag.py`. `selfpos.load_self_tag(name)` refuses to start without one |
+| `self_tag.npy`, `self_tag_gray.npy` | the upstream author's tag (JenkinsJob), cropped from live frames: never matches another character (0 of 22 Mac frames for Kagai) |
 | `mcw/` | MapleStory **Classic World** game data: maps and mob sprites, built from the game's client files (below) |
 
 ## `mcw/`: Classic World maps and mobs - from the game's own client files

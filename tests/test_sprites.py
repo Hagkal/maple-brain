@@ -203,7 +203,9 @@ def test_stumps_coloured_like_perions_rock_are_found_by_shape():
     band = cv2.resize(frame[y0:571 + 8], None, fx=d.scale, fy=d.scale, interpolation=cv2.INTER_AREA)
     assert d.camouflaged(cv2.cvtColor(band, cv2.COLOR_BGR2HSV), stump)
     xs = sorted(b[0] for b, _, _ in d.find(frame, 571, below=80))
-    assert len(xs) == 2 and abs(xs[0] - 748) <= 6 and abs(xs[1] - 1216) <= 6   # both Stumps, nothing else
+    # the clear Stump ("Lv.5 Stump" tag under it), nothing else. The washed-out one at x 1216 scores 0.696 on the
+    # all-pose check, under camo_score 0.70 (Slime on Ellinia's trunks: up to 0.673) - abstained on since #4
+    assert len(xs) == 1 and abs(xs[0] - 748) <= 6
 
 
 def test_snails_on_grass_are_not_camouflaged(det):
@@ -219,7 +221,9 @@ def test_a_camouflaged_mob_stays_scanned_on_a_slope_with_sky_in_the_band():
     d = SpriteDetector.for_map(10004040, MCW, min_score=Config().perception.sprite_score, camo_frames=1)
     d.find(img("perion_stumps.png"), 571, below=80)                         # flat rock: Stumps are camouflaged
     found = d.find(img("perion_slope_stump.jpg"), 511, below=80)            # perion4 11.2 s, feet 511 on the slope
-    assert [(b[0] // 10, m) for b, m, _ in found] == [(42, 11)]
+    # Stump (6) and Dark Stump (11) share every mask and score 0.805 / 0.801 here (correlation ignores the
+    # brightness that tells them apart; fog washes it out anyway): either name, but this spot and nothing else
+    assert [b[0] // 10 for b, _, _ in found] == [42] and found[0][1] in (6, 11)
 
 
 def test_one_odd_frame_does_not_make_a_mob_camouflaged(det):

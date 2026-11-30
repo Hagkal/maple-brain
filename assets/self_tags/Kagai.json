@@ -1,0 +1,20 @@
+{
+  "name": "Kagai",
+  "frame": "/Users/hagaikali/dev/msc-trainer/data/sessions/2026-11-28_2026-11-29-00-30-31/frames/f000200008.png",
+  "frame_sha256": "c260133ef4dda0418e88b7fe80a59671a31d3681a13e61dccf510870493e60cf",
+  "box": [
+    749,
+    580,
+    36,
+    17
+  ],
+  "how": "auto: tag under point [766, 560]",
+  "native": "frame brought to 1366x768 with game_picture (msc-trainer eval/frames.py)",
+  "shape": [
+    17,
+    36
+  ],
+  "made_at": "2026-11-29T23:33:49",
+  "tool": "tools/make_self_tag.py",
+  "note": "Kagai (Rogue), lossless session 2026-11-28_2026-11-29-00-30-31, Line 1 <Area 1>, tag alone"
+}
