@@ -23,7 +23,8 @@ def obs(t, *, me=True, hp=1.0, hp_raw=None, exp=0.20, dot=(100.0, 90.0), bar=(),
                     exp_points=round(exp * 10000),         # scenarios give EXP as a share; the brain sees points
                     dot=dot, bar_mobs=list(bar), known_mobs=list(bar) + list(lib), target=target,
                     target_src="bar" if target_bar else ("track" if target else "none"), target_has_bar=target_bar,
-                    moving=moving, look_align=align if moving is not None else None, scene_dx=scene_dx)
+                    moving=moving, look_align=align if moving is not None else None, scene_dx=scene_dx,
+                    drops=[], mp=1.0)                  # (the readers ran: none seen, MP full unless a test says)
     return o
 
 
@@ -1526,7 +1527,7 @@ def test_sprite_mode_needs_no_hp_bar_a_hit_target_that_vanishes_without_exp_is_n
 
 def test_sprite_mode_kill_without_any_hp_bar_is_looted(sbrain):
     box = mob(60)
-    sbrain.step(Observation(t=0.0, me=(PX, FEET), exp_points=2000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box]))
+    sbrain.step(Observation(t=0.0, me=(PX, FEET), bar_mobs=[], drops=[], exp_points=2000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box]))
     t = 0.05
     while t < 1.0:
         o = obs(t, target=box)
@@ -1539,7 +1540,7 @@ def test_sprite_mode_kill_without_any_hp_bar_is_looted(sbrain):
 
 def test_sprite_mode_exp_while_our_target_is_still_seen_does_not_end_the_fight(sbrain):
     box = mob(60)
-    sbrain.step(Observation(t=0.0, me=(PX, FEET), exp_points=2000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box]))
+    sbrain.step(Observation(t=0.0, me=(PX, FEET), bar_mobs=[], drops=[], exp_points=2000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box]))
     o = obs(0.1, target=box, exp=0.25)                                       # another mob we hit died
     o.target_src = "sprite"
     sbrain.step(o)
@@ -1838,7 +1839,7 @@ def test_sight_far_drops_wait_while_mobs_are_around(lbrain):
 def _hit_without_bar(b, src, until):
     """Engage a mob at +60 and swing at it with no HP bar ever showing; `src` = how perception finds it."""
     box = mob(60)
-    b.step(Observation(t=0.0, me=(PX, FEET), exp_points=2000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box]))
+    b.step(Observation(t=0.0, me=(PX, FEET), bar_mobs=[], drops=[], exp_points=2000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box]))
     t, gone_at = 0.05, None
     while t < until:
         o = obs(t, target=box)
@@ -1897,7 +1898,7 @@ def test_a_few_exp_points_are_a_kill_even_when_the_bar_does_not_move(sbrain):
     """perion6 46.2 s: our 147 hit one-shot a Stump; the EXP bar (1 px = ~15 points) didn't move, the kill was
     taken for another player's ('death animation, no EXP') and its drop left. Points 882 -> 885 = our kill."""
     box = mob(60)
-    o = Observation(t=0.0, me=(PX, FEET), exp_points=5000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box])
+    o = Observation(t=0.0, me=(PX, FEET), bar_mobs=[], drops=[], exp_points=5000, dot=(100.0, 90.0), known_mobs=[box], sprite_mobs=[box])
     o.exp_points = 882
     sbrain.step(o)
     for i, pts in enumerate((882, 885)):
@@ -1911,7 +1912,7 @@ def test_a_few_exp_points_are_a_kill_even_when_the_bar_does_not_move(sbrain):
 def test_exp_points_dropping_is_a_level_up_kill(sbrain):
     """The user: EXP number down instead of up (e.g. 10000 -> 3) = a level-up - the kill that did it."""
     box = mob(60)
-    sbrain.step(Observation(t=0.0, me=(PX, FEET), exp_points=10000, dot=(100.0, 90.0), known_mobs=[box],
+    sbrain.step(Observation(t=0.0, me=(PX, FEET), bar_mobs=[], drops=[], exp_points=10000, dot=(100.0, 90.0), known_mobs=[box],
                             sprite_mobs=[box]))
     o = obs(0.1)
     o.exp_points = 3
@@ -1921,7 +1922,7 @@ def test_exp_points_dropping_is_a_level_up_kill(sbrain):
 
 def test_unreadable_exp_points_never_make_a_kill(sbrain):
     box = mob(60)
-    sbrain.step(Observation(t=0.0, me=(PX, FEET), exp_points=500, dot=(100.0, 90.0), known_mobs=[box],
+    sbrain.step(Observation(t=0.0, me=(PX, FEET), bar_mobs=[], drops=[], exp_points=500, dot=(100.0, 90.0), known_mobs=[box],
                             sprite_mobs=[box]))
     o = obs(0.1, target=box)
     o.exp_points, o.target_src = None, "sprite"

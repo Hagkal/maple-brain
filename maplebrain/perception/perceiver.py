@@ -1,5 +1,10 @@
 """Frame(s) -> Observation. Stateful only where perception needs memory (tracker, mob library, HUD smoothing);
-it never presses keys and never decides anything."""
+it never presses keys and never decides anything.
+
+Unknown is None, never a made-up default (review #6): a field nothing read this frame is None and `obs.blind` says
+why ({field: why}). A value carried over from an earlier frame says how old it is (`*_age_s`: seconds since the
+reader last gave it; 0.0 = this frame). Lists are [] only when their reader ran and found nothing; None when it
+didn't run (no self tag, not configured)."""
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -21,20 +26,25 @@ from .tags import find_tags, tag_body
 class Observation:
     t: float
     me: tuple | None = None                 # (px, feet): our centre x and the top of our name tag
-    hp: float = 1.0                         # HP share from the HUD's exact "HP [cur/max]" numbers (session 16:
-    hp_raw: float = 1.0                     # the numbers, not the bar; same value, kept for the brain's damage check)
-    mp: float = 1.0                         # MP share from "MP [cur/max]"
-    hp_now: int | None = None               # the exact numbers (None until first read; a covered HUD keeps the
-    hp_max: int | None = None               # last good reading)
+    hp: float | None = None                 # HP share from the HUD's exact "HP [cur/max]" numbers (session 16:
+    hp_raw: float | None = None             # the numbers, not the bar; same value, kept for the brain's damage check)
+    mp: float | None = None                 # MP share from "MP [cur/max]"
+    hp_now: int | None = None               # the exact numbers: read THIS frame (a covered HUD -> None, see blind;
+    hp_max: int | None = None               # a new max only once read again >= MAX_CONFIRM_S later)
     mp_now: int | None = None
     mp_max: int | None = None
+    hp_age_s: float | None = None           # seconds since the HP numbers were last read (0.0: this frame; grows
+    mp_age_s: float | None = None           # while the HUD is covered; None: never read)
     hp_potions: bool | None = None          # an item sits in the HP potion key's quickslot (None: can't tell)
-    mp_potions: bool | None = None
-    exp_points: int | None = None           # HUD "EXP. 885" points (median of the last 3 readable ones), exact
+    mp_potions: bool | None = None          # (majority of recent reads, held <= SLOT_HOLD_S while not readable)
+    hp_potions_age_s: float | None = None   # seconds since that slot was last read
+    mp_potions_age_s: float | None = None
+    exp_points: int | None = None           # HUD "EXP. 885" points (median of the last 3 readable ones), exact;
+    exp_points_age_s: float | None = None   # held <= EXP_HOLD_S: seconds since the newest of them was read
     dot: tuple | None = None                # our minimap position
-    bar_mobs: list = field(default_factory=list)      # mobs under an HP bar, on our level
-    known_mobs: list = field(default_factory=list)    # bar_mobs + sprite + remembered-appearance matches on our level
-    sprite_mobs: list = field(default_factory=list)   # [(box, mob_id, score)] found by their game sprites
+    bar_mobs: list | None = None            # mobs under an HP bar, on our level (None: no self tag, not looked)
+    known_mobs: list | None = None          # bar_mobs + sprite + remembered-appearance matches on our level
+    sprite_mobs: list | None = None         # [(box, mob_id, score)] found by their game sprites
     target: tuple | None = None             # current target's box, if seen this frame
     target_src: str = "none"                # bar / track / wide / none
     target_has_bar: bool = False            # an HP bar is on the target right now
@@ -44,15 +54,33 @@ class Observation:
     n_tags: int = 0
     scene_dx: float | None = None           # how far the scenery shifted on screen since the last frame (camera)
     scene_dy: float | None = None           # the same, vertically
-    lie_detector: bool = False              # the game's Lie Detector (anti-bot test) is on screen
-    drops: list = field(default_factory=list)          # [box] loot seen on the ground (loot by sight)
+    lie_detector: bool | None = None        # the game's Lie Detector (anti-bot test) is on screen (None: not checked)
+    drops: list | None = None               # [box] loot seen on the ground (None: no drop reader, or no self tag)
     map_pos: tuple | None = None            # our feet in map coordinates (nav.localize; needs --map)
     platform: int | None = None             # the platform we stand on (nav.navmap id); None: air / rope / unknown
     rope: float | None = None               # x of the rope we're on
-    mobs: list = field(default_factory=list)          # the tracker's tracks (world.Track.as_dict; --gpu, passive)
+    mobs: list | None = None                # the tracker's tracks (world.Track.as_dict; --gpu; None: no tracker)
     cam: tuple | None = None                # the tracker's camera: map = screen + cam
     cam_src: str | None = None              # what moved the camera this frame: platforms / scene (fallback)
     me_map: tuple | None = None             # our feet on the map from our tag + cam: exact px (minimap: 16 px steps)
+    blind: dict = field(default_factory=dict)         # {field: why} for every field left unknown this frame
+
+    def unknown(self, name: str, why: str):
+        """Mark `name` unread this frame (its value stays None)."""
+        self.blind[name] = why
+
+
+MAX_CONFIRM_S = 0.3     # a new HP/MP max (level-up / gear) is taken only when read again at least this much later
+SLOT_HOLD_S = 2.0       # a quickslot's majority is kept this long while it can't be read (cursor tooltip over it)
+EXP_HOLD_S = 2.0        # the EXP points' median is kept this long after its newest read (2 of 3 must agree)
+
+
+@dataclass
+class _Pair:
+    """One HUD [cur/max] reader's memory: the last accepted pair, when, and a new max waiting for its second read."""
+    pair: tuple | None = None
+    read_t: float | None = None
+    pending: tuple | None = None            # (new max, first seen t)
 
 
 def reachable_level(box, feet, tol, step_down, dx=None, climb_slope=0.0, climb_max=0.0) -> bool:
@@ -67,7 +95,7 @@ def reachable_level(box, feet, tol, step_down, dx=None, climb_slope=0.0, climb_m
 
 class Perceiver:
     def __init__(self, cfg: Config, self_template: np.ndarray, sprites=None, lie_detector=None, drops=None,
-                 locator=None):
+                 locator=None, log_caps=True):
         self.cfg, self.tpl, self.sprites = cfg, self_template, sprites
         self.locator = locator                          # nav.localize.MinimapLocator, or None (no map position)
         self.canvas_try = -1.0
@@ -75,12 +103,11 @@ class Perceiver:
         self.lie_detector = lie_detector                # LieDetector, or None (not checked)
         self.me_near = None
         self.wide_next_t = -1e9                         # tag lost: next whole-screen look
-        self.hp_pair = None                             # last accepted (cur, max) from the HUD text
-        self.mp_pair = None
-        self.new_max = {}                               # "hp"/"mp" -> a max seen once (a level-up / gear changes
-                                                        # it; one misread must not)
+        self.pairs = {"hp": _Pair(), "mp": _Pair()}     # HUD [cur/max] memory (a new max needs 2 reads)
         self.slot_hist = {}                             # key -> recent slot readings (majority vote)
+        self.slot_t = {}                                # key -> when that slot was last read
         self.points_hist = deque(maxlen=3)
+        self.points_t = None                            # when the newest EXP points were read
         self.library = MobLibrary(cfg.perception.library_size, cfg.perception.library_score)
         self.tracker: Tracker | None = None
         self.last_frame = None
@@ -103,6 +130,10 @@ class Perceiver:
                 self.plat_shift = PlatformShift(self.world.nav)
         self.use_tracks = bool(cfg.perception.tracker and self.world is not None)
         self.target_id = None                           # --tracker: the target is this track
+        from ..capabilities import capabilities, log_capabilities
+        self.capabilities = capabilities(self)          # said loudly once (review #8): what's on, what's off and why
+        if log_caps:
+            log_capabilities(self.capabilities)
 
     def _locate(self, frame, obs):
         """Minimap dot -> obs.dot; with a locator also our map position, platform and rope. The minimap canvas is
@@ -115,9 +146,15 @@ class Perceiver:
         if loc is not None:
             loc.follow(frame)
         obs.dot = hud.minimap_dot(frame, loc.dot_box() if loc is not None else hud.MINIMAP_BOX)
+        if obs.dot is None:
+            obs.unknown("dot", "minimap dot not found (minimap closed / covered)")
         w = loc.where(obs.dot) if loc is not None else None
         if w is not None:
             obs.map_pos, obs.platform, obs.rope = (round(w.x, 1), round(w.y, 1)), w.platform, w.rope
+        elif loc is None:
+            obs.unknown("map_pos", "off: no locator (no --map)")
+        else:
+            obs.unknown("map_pos", "no dot" if obs.dot is None else "locator: not located")
 
     # ---- commands from the brain (via the runner)
     def track(self, frame, box):
@@ -150,29 +187,83 @@ class Perceiver:
                 self.library.forget_at(frame, self.tracker.box)
 
     # ---- observing
-    def _pair(self, frame, name, span, last):
-        """The HUD's [cur/max] for HP or MP. Unreadable (covered) -> the last good reading. A different max is
-        taken only when read twice in a row (level-up / gear), so a single misread can't change it."""
+    def _pair(self, frame, obs, name, span):
+        """The HUD's [cur/max] for HP or MP, read this frame -> obs.<name>, <name>_now/_max/_age_s; unreadable
+        (covered) -> None plus how long since the last read. A different max (level-up / gear) is taken only when
+        read again >= MAX_CONFIRM_S later (two near-identical frames 30 ms apart are one look, not two); while it
+        waits, the value is unknown, not the old max."""
+        st, t = self.pairs[name], obs.t
         r = hud.read_pair(frame, span)
-        if r is None:
-            return last
-        if last is not None and r[1] != last[1]:
-            if self.new_max.get(name) != r[1]:
-                self.new_max[name] = r[1]
-                return last
-        self.new_max.pop(name, None)
-        return r
+        why = "HUD text unreadable (covered / not on screen)"
+        if r is not None:
+            if st.pair is not None and r[1] == st.pair[1]:
+                st.pending = None                       # the confirmed max again: any single odd read was noise
+                st.pair, st.read_t = r, t
+            elif st.pending is not None and st.pending[0] == r[1] and t - st.pending[1] >= MAX_CONFIRM_S:
+                st.pending = None
+                st.pair, st.read_t = r, t
+            else:
+                if st.pending is None or st.pending[0] != r[1]:
+                    st.pending = (r[1], t)
+                why = (f"max {r[1]} (was {st.pair[1] if st.pair else 'never read'}) read "
+                       f"{t - st.pending[1]:.2f}s ago, waiting for a read >= {MAX_CONFIRM_S}s apart")
+        if st.read_t is not None:
+            setattr(obs, f"{name}_age_s", round(t - st.read_t, 3))
+        if st.read_t == t:
+            cur, mx = st.pair
+            setattr(obs, f"{name}_now", cur)
+            setattr(obs, f"{name}_max", mx)
+            setattr(obs, name, cur / mx)
+            if name == "hp":
+                obs.hp_raw = obs.hp
+            return
+        if st.read_t is not None:
+            why += f"; last read {t - st.read_t:.2f}s ago"
+        obs.unknown(name, why)
 
-    def _slot(self, frame, key, cursor):
+    def _slot(self, frame, obs, name, key, cursor):
         """Majority of the last 5 readings of `key`'s quickslot; a frame with the cursor over the key layout is
-        skipped (its tooltip covers the slots next to it: pkg_sprites7b frame 300)."""
+        skipped (its tooltip covers the slots next to it: pkg_sprites7b frame 300) and the majority held up to
+        SLOT_HOLD_S, with its age."""
         h = self.slot_hist.setdefault(key, deque(maxlen=5))
-        if not hud.in_quickslots(cursor):
+        t = obs.t
+        if hud.in_quickslots(cursor):
+            why = "cursor over the quickslots"
+        else:
             v = hud.slot_filled(frame, key)
-            if v is None:
-                return None
+            if v is None:                               # unreadable: can't tell (the history waits)
+                obs.unknown(name, "quickslot unreadable")
+                return
             h.append(v)
-        return (sum(h) * 2 > len(h)) if h else None
+            self.slot_t[key] = t
+            why = None
+        last = self.slot_t.get(key)
+        if h and last is not None and t - last <= SLOT_HOLD_S:
+            setattr(obs, name, sum(h) * 2 > len(h))
+            setattr(obs, f"{name}_age_s", round(t - last, 3))
+            return
+        obs.unknown(name, why or "no reading")
+
+    def _exp(self, frame, obs):
+        """EXP points: the median of the last 3 reads (2 of 3 agree: one misread never makes a kill), held up to
+        EXP_HOLD_S after the newest read, with its age. A gap longer than that starts over."""
+        t = obs.t
+        pts = hud.exp_points(frame)
+        if pts is not None:
+            if self.points_t is not None and t - self.points_t > EXP_HOLD_S:
+                self.points_hist.clear()
+            self.points_hist.append(pts)
+            self.points_t = t
+        age = None if self.points_t is None else t - self.points_t
+        if age is not None:
+            obs.exp_points_age_s = round(age, 3)
+        if len(self.points_hist) == 3 and age <= EXP_HOLD_S:
+            obs.exp_points = int(np.median(self.points_hist))
+        elif age is not None and age > EXP_HOLD_S:
+            obs.unknown("exp_points", f"EXP unreadable for {age:.2f}s")
+        else:
+            obs.unknown("exp_points", f"{len(self.points_hist)} of 3 reads so far" if self.points_hist
+                        else "EXP unreadable")
 
     def observe(self, frame, t: float, cursor=None) -> Observation:
         p, z = self.cfg.perception, self.cfg.zones
@@ -180,7 +271,9 @@ class Perceiver:
         self.last_frame, self.last_t = frame, t
         self.parts, self._t0 = {}, time.perf_counter()      # ms per part of this frame (ticks timings.parts)
         if self.lie_detector is not None:
-            obs.lie_detector = self.lie_detector.check(frame, t)[0]
+            obs.lie_detector = bool(self.lie_detector.check(frame, t)[0])
+        else:
+            obs.unknown("lie_detector", "off: no LieDetector")
         self._mark("lie")
         small = cv2.resize(cv2.cvtColor(frame[:620], cv2.COLOR_BGR2GRAY), (341, 155),
                            interpolation=cv2.INTER_AREA).astype(np.float32)
@@ -188,6 +281,10 @@ class Perceiver:
             (dx, dy), resp = cv2.phaseCorrelate(self.prev_small, small)
             obs.scene_dx = float(dx * 4) if resp > 0.2 else None
             obs.scene_dy = float(dy * 4) if resp > 0.2 else None
+            if resp <= 0.2:
+                obs.unknown("scene_dx", f"scene shift unsure (response {resp:.2f})")
+        else:
+            obs.unknown("scene_dx", "first frame")
         self.prev_small = small
         self._mark("scene")
         me = None
@@ -199,33 +296,39 @@ class Perceiver:
             self.wide_next_t = t + (0 if me is not None else p.self_wide_every_s)
             self._mark("self_wide")
         self._mark("self")
-        self.hp_pair = self._pair(frame, "hp", hud.HP_TEXT, self.hp_pair)
-        self.mp_pair = self._pair(frame, "mp", hud.MP_TEXT, self.mp_pair)
-        if self.hp_pair:
-            obs.hp_now, obs.hp_max = self.hp_pair
-            obs.hp = obs.hp_raw = self.hp_pair[0] / self.hp_pair[1]
-        if self.mp_pair:
-            obs.mp_now, obs.mp_max = self.mp_pair
-            obs.mp = self.mp_pair[0] / self.mp_pair[1]
-        obs.hp_potions = self._slot(frame, self.cfg.keys.hp_potion, cursor)
-        obs.mp_potions = self._slot(frame, self.cfg.keys.mp_potion, cursor)
-        pts = hud.exp_points(frame)
-        if pts is not None:
-            self.points_hist.append(pts)
-        if len(self.points_hist) == 3:                  # 2 of 3 agree: one misread never makes a kill
-            obs.exp_points = int(np.median(self.points_hist))
+        self._pair(frame, obs, "hp", hud.HP_TEXT)
+        self._pair(frame, obs, "mp", hud.MP_TEXT)
+        self._slot(frame, obs, "hp_potions", self.cfg.keys.hp_potion, cursor)
+        self._slot(frame, obs, "mp_potions", self.cfg.keys.mp_potion, cursor)
+        self._exp(frame, obs)
         self._mark("hud")
         self._locate(frame, obs)
         self._mark("locate")
         if self.world is not None:
             self._track(frame, obs, me)
-        if me is None:
+        else:
+            obs.unknown("mobs", "off: no tracker (--gpu)")
+        if me is None:                      # no early return: what doesn't need our feet is filled above
+            why = "self tag not found" + (" (whole-screen look skipped until its next turn)"
+                                          if 0 < self.wide_next_t - t <= 1.0 else "")
+            obs.unknown("me", why)
+            for name in ("bar_mobs", "sprite_mobs", "known_mobs", "drops"):
+                obs.unknown(name, f"not looked: {why} (mobs / loot are searched around our feet)")
+            if self.tracker is not None or self.target_id is not None:
+                obs.unknown("target", f"not looked: {why}")
             return obs
+        self._near_me(frame, obs, me)
+        return obs
+
+    def _near_me(self, frame, obs, me):
+        """Everything that needs our feet: mobs on our level, drops, the target."""
+        p, z, t = self.cfg.perception, self.cfg.zones, obs.t
         self.me_near = (me[0] + me[2] / 2, me[1])
         px, feet = self.me_near
         obs.me = (px, feet)
         my_body = (int(px - 30), int(feet - 75), 60, 92)
 
+        obs.bar_mobs, obs.sprite_mobs = [], []
         if self.sprites is None:            # sprite mode (--map) doesn't use mob HP bars at all: Perion's fog washes
             bars = [hud.bar_mob_box(b) for b in hud.find_mob_bars(frame)]       # them out (perion2/3)
             obs.bar_mobs = [b for b in bars if reachable_level(b, feet, z.same_level + 15, z.step_down)]
@@ -248,6 +351,8 @@ class Perceiver:
         obs.known_mobs = obs.bar_mobs + spr + lib
         if self.drops is not None:
             obs.drops = [b for b, _ in self.drops.update(frame, t, feet, px)]
+        else:
+            obs.unknown("drops", "off: no DropSpotter")
 
         if self.use_tracks and self.target_id is not None:
             tr = next((x for x in self.world.tracks if x.id == self.target_id), None)
@@ -285,7 +390,6 @@ class Perceiver:
                     stale = self.sprites is not None and t - self.confirmed_at > p.unconfirmed_s
                     if src and not on_me and not stale:                   # (pkg_sprites4 44.9 s: the template slid onto our own
                         obs.target, obs.target_src = self.tracker.box, src   # body; swung at air for 7.5 s)
-        return obs
 
     def _box(self, tr):
         """A track's body box on screen (the client's lt/rb of its stand frame, at its feet)."""
@@ -330,8 +434,8 @@ class Perceiver:
         p, z = self.cfg.perception, self.cfg.zones
         blobs, align = moving_blobs(frames)
         obs.look_align = align
-        if obs.me is None:
-            obs.moving = []
+        if obs.me is None:                  # not looked (moving stays None)
+            obs.unknown("moving", "not looked: self tag not found")
             return obs
         px, feet = obs.me
         tags = find_tags(frames[-1])

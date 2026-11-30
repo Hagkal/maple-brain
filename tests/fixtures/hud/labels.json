@@ -1,0 +1,15 @@
+{
+  "about": "Status-bar crops (y 730-759, x 490-899 of the native 1366x768 picture) of lossless Mac frames from session 2026-11-28_2026-11-29-00-30-31, made native as msc-trainer's eval/frames.py game_picture does. Values read by eye on the crops. f000070007: the screen is dimmed (a menu fading in).",
+  "origin": [490, 730],
+  "crops": {
+    "f000068005": {"hp": [630, 630], "mp": [235, 499], "exp": 9720},
+    "f000100009": {"hp": [592, 630], "mp": [249, 499], "exp": 9835},
+    "f000140006": {"hp": [525, 630], "mp": [205, 499], "exp": 10087},
+    "f000200008": {"hp": [258, 630], "mp": [191, 499], "exp": 10451},
+    "f000240009": {"hp": [443, 630], "mp": [347, 499], "exp": 10787},
+    "f000446003": {"hp": [240, 630], "mp": [323, 499], "exp": 12178},
+    "f000516012": {"hp": [319, 630], "mp": [342, 499], "exp": 12462},
+    "f000536007": {"hp": [309, 630], "mp": [329, 499], "exp": 12496},
+    "f000070007": {"hp": [630, 630], "mp": [235, 499], "exp": 9720}
+  }
+}

@@ -105,7 +105,7 @@ class Scene:
     @classmethod
     def build(cls, now, obs, s, facing: int, reach, turning: bool = False) -> "Scene":
         out = []
-        for m in obs.mobs:
+        for m in obs.mobs or ():          # None: no tracker (hunt_v2 refuses to start without one)
             if m.get("kind", "mob") != "mob" or m["state"] not in LIVE or m.get("unseen", 0) > UNSEEN_MAX:
                 continue
             if obs.me is not None and m.get("src") != "none" and m.get("sx") is not None:
