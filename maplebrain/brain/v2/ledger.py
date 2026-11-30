@@ -38,7 +38,7 @@ class Ledger:
         return now - self.contested.get(tid, -9) < secs
 
     def update(self, now, obs):
-        for m in obs.mobs:
+        for m in obs.mobs or ():          # None: no tracker
             h = self.hist.setdefault(m["id"], collections.deque())
             prev = h[-1][1] if h else None
             h.append((now, m["state"]))

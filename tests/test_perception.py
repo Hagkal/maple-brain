@@ -7,7 +7,7 @@ import pytest
 
 from maplebrain.config import Config
 from maplebrain.perception import hud
-from maplebrain.perception.perceiver import Perceiver
+from maplebrain.perception.perceiver import MAX_CONFIRM_S, Observation, Perceiver, _Pair
 from maplebrain.perception.selfpos import find_self
 
 FX = Path(__file__).parent / "fixtures"
@@ -93,10 +93,13 @@ def test_look_finds_snails_on_our_ground_line_and_nothing_else():
 
 def test_perceiver_observation_fields():
     p = Perceiver(Config(), TAG)
-    obs = p.observe(img("hp_30_of_66_two_mob_bars.png"), t=1.0)
+    frame = img("hp_30_of_66_two_mob_bars.png")
+    obs = p.observe(frame, t=1.0)
     assert obs.me is not None
     assert len(obs.bar_mobs) == 2 and obs.known_mobs[:2] == obs.bar_mobs
-    assert obs.hp == pytest.approx(30 / 66, abs=0.04)
+    assert obs.hp is None and "waiting" in obs.blind["hp"]     # the first max is a new max: needs a 2nd read
+    obs = p.observe(frame, t=1.0 + MAX_CONFIRM_S)
+    assert obs.hp == pytest.approx(30 / 66, abs=0.04) and obs.hp_age_s == 0.0 and "hp" not in obs.blind
 
 
 # ---------------------------------------------------------------- mob library
@@ -316,15 +319,24 @@ def test_a_mob_up_a_gentle_slope_far_away_is_reachable():
     assert reachable_level((100, feet + 50 - 34, 35, 34), *args, -10, z.climb_slope, z.climb_max)  # step down: as before
 
 
-def test_a_new_max_needs_two_reads_and_a_covered_hud_keeps_the_last(monkeypatch):
-    from maplebrain.perception.perceiver import Perceiver
+def test_a_new_max_needs_two_reads_apart_and_a_covered_hud_is_unknown(monkeypatch):
+    """Review #6: a new max is taken only from two reads >= MAX_CONFIRM_S apart (two consecutive frames are one
+    look); a covered HUD is None with a growing age, never the last pair dressed up as a reading."""
     p = Perceiver.__new__(Perceiver)
-    p.new_max = {}
-    reads = iter([(700, 783), (701, 7831), (700, 783), None, (650, 800), (650, 800)])
+    p.pairs = {"hp": _Pair(), "mp": _Pair()}
+    reads = iter([(700, 783), (700, 783), (701, 7831), (700, 783), None, None, (650, 800), (650, 800), (650, 800)])
+    ts = [0.0, 0.35, 0.40, 0.45, 0.50, 0.60, 0.70, 0.73, 1.00]
     monkeypatch.setattr(hud, "read_pair", lambda frame, span: next(reads))
-    last = None
     seen = []
-    for _ in range(6):
-        last = p._pair(None, "hp", hud.HP_TEXT, last)
-        seen.append(last)
-    assert seen == [(700, 783), (700, 783), (700, 783), (700, 783), (700, 783), (650, 800)]
+    for t in ts:
+        o = Observation(t=t)
+        p._pair(None, o, "hp", hud.HP_TEXT)
+        seen.append(((o.hp_now, o.hp_max) if o.hp_now is not None else None, o.hp_age_s))
+    assert seen == [(None, None),                   # first read: the max isn't confirmed yet
+                    ((700, 783), 0.0),              # 0.35 s later: confirmed
+                    (None, 0.05),                   # a misread max: unknown (not the old pair)
+                    ((700, 783), 0.0),
+                    (None, 0.05), (None, 0.15),     # covered: unknown, the age grows
+                    (None, 0.25),                   # a level-up max, seen once
+                    (None, 0.28),                   # again 30 ms later: one look, still unconfirmed
+                    ((650, 800), 0.0)]              # 300 ms after the first: confirmed
