@@ -397,5 +397,14 @@
   "level_from": "by eye",
   "perturbed": "shift1",
   "of": "144603_f000000000.png"
+ },
+ "live_195150_lv19.png": {
+  "session": "msc-trainer live mirror 2026-11-30 (ScreenCaptureKit, colour-converted: box orange BGR 33,143,240)",
+  "frame": "20261130-195150-220",
+  "lossless": true,
+  "level": 19,
+  "exp_pct": 59.68,
+  "exp_pct_from": "by eye",
+  "level_from": "by eye"
  }
 }

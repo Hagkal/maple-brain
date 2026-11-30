@@ -3,12 +3,13 @@
     python tools/hudtext/make_templates.py
 
 assets/level_digits.npy  (10, 9, 9) float32: the white digit in an orange level box, blue channel, the box's
-                         rows 746-754 x its columns +1..+9. Each is the mean of every labelled box showing that digit,
+                         rows 746-754 x its columns +1..+9. Each is the mean of the lossless boxes showing that digit
+                         (exact pixels) or, for a digit no lossless frame shows, of every labelled box showing it,
                          aligned to the first by the best 1 px shift. NaN for a digit no frame shows (7, so far):
                          read_level abstains on it.
     Sources (levels read by eye, see the json files):
       tests/fixtures/hudtext/labels.json      Mac sessions (msc-trainer): 18 (lossless), 11 and 12 (across a
-                                              level-up), 9 -> digits 1, 2, 8, 9
+                                              level-up), 9 -> digits 1, 2, 8, 9; live mirror 19 (lossless, 2026-11-30)
       tests/fixtures/hudtext/windows_levels.json  the Windows fixtures already in tests/fixtures: 30, 16, 12, 11, 10,
                                               9, 6, 5, 4, 3, 2 -> digits 0-6, 9 (rescaled, mostly JPEG)
 assets/exp_pct_glyphs.npz  'digits' (10x7x6), 'dot' (7x4) and 'pct' (7x7): the EXP percentage's glyphs, in hud.py's
@@ -66,24 +67,29 @@ def windows_fixtures() -> list[tuple[str, np.ndarray, int]]:
     return out
 
 
-def level_samples(items) -> list[tuple[str, int, np.ndarray]]:
-    """(source, digit, 11x11 cell) for every box of every (name, frame, level) whose boxes fit the level's digits."""
+def level_samples(items, lossless: bool = False) -> list[tuple[str, int, np.ndarray, bool]]:
+    """(source, digit, 11x11 cell, lossless) for every box of every (name, frame, level[, lossless]) whose boxes fit
+    the level's digits."""
     out = []
-    for name, frame, level in items:
+    for name, frame, level, *rest in items:
+        exact = bool(rest[0]) if rest else lossless
         if level is None:
             continue
         xs, why = hudtext.level_boxes(frame)
         if len(xs) != len(str(level)):
             print(f"  not a source: {name} (level {level}, {why})")      # e.g. the HUD dimmed by a map change
             continue
-        out += [(name, int(d), hudtext.level_cell(frame, x)) for d, x in zip(str(level), xs)]
+        out += [(name, int(d), hudtext.level_cell(frame, x), exact) for d, x in zip(str(level), xs)]
     return out
 
 
 def build_level(samples) -> np.ndarray:
     tpl = np.full((10, 9, 9), np.nan, np.float32)
     for d in range(10):
-        cells = [c for _, dd, c in samples if dd == d and c.std() >= 1]
+        cells = [c for _, dd, c, _ in samples if dd == d and c.std() >= 1]
+        exact = [c for _, dd, c, lossless in samples if dd == d and lossless and c.std() >= 1]
+        cells = exact or cells          # lossless boxes are the glyph's exact pixels; averaging in rescaled JPEG ones
+                                        # blurs it, and a sharp live '9' then leads the 8 by only 0.45 (2026-11-30)
         if not cells:
             continue
         ref = cells[0][1:10, 1:10]
@@ -127,7 +133,7 @@ def build_pct_glyphs(mac) -> dict:
 def main() -> int:
     mac, win = mac_fixtures(), windows_fixtures()
     src = [m for m in mac if "perturbed" not in m[2]]          # the perturbed copies are only read back
-    samples = level_samples([(n, f, lab["level"]) for n, f, lab in src]) + level_samples(win)
+    samples = level_samples([(n, f, lab["level"], lab["lossless"]) for n, f, lab in src]) + level_samples(win)
     tpl = build_level(samples)
     glyphs = build_pct_glyphs(src)
     # read every fixture back with the new templates before writing anything

@@ -97,13 +97,13 @@ def main(argv):
     print("\ncorrect level reads: score", stats([s for s, _ in ok_lv]), "| margin", stats([m for _, m in ok_lv]))
     print("pct reads:           score", stats([s for s, _ in ok_pct]), "| margin", stats([m for _, m in ok_pct]))
 
-    mac = [(n, f, lab["level"]) for n, f, lab in mac_fixtures() if "perturbed" not in lab]
+    mac = [(n, f, lab["level"], lab["lossless"]) for n, f, lab in mac_fixtures() if "perturbed" not in lab]
     win = windows_fixtures()
     samples = level_samples(mac) + level_samples(win)
     tpl = build_level(samples)
     sep = hudtext._separation(tpl)
     right, runner, lead = defaultdict(list), defaultdict(list), defaultdict(list)
-    for _, d, cell in samples:
+    for _, d, cell, _ in samples:
         sc = hudtext._level_scores(cell, tpl)
         right[d].append(sc[d])
         runner[d].append(max(v for k, v in sc.items() if k != d))
@@ -114,14 +114,14 @@ def main(argv):
     print("leave one digit out (that digit's best score among the others = an unseen digit):")
     for d in sorted(right):
         t = build_level([s for s in samples if s[1] != d])
-        best = [max(hudtext._level_scores(c, t).values()) for _, dd, c in samples if dd == d]
+        best = [max(hudtext._level_scores(c, t).values()) for _, dd, c, _ in samples if dd == d]
         print(f"  {d}: max {max(best):.3f}  p50 {np.median(best):.3f}")
     print("cross-source (templates from one source, read on the other):")
     for name, src, dst in (("mac->win", level_samples(mac), level_samples(win)),
                            ("win->mac", level_samples(win), level_samples(mac))):
         t = build_level(src)
         tsep = hudtext._separation(t)
-        sc = [(d, hudtext._level_scores(c, t)) for _, d, c in dst if not np.isnan(t[d]).any()]
+        sc = [(d, hudtext._level_scores(c, t)) for _, d, c, _ in dst if not np.isnan(t[d]).any()]
         right = [s[d] for d, s in sc]
         marg = [hudtext._rank(s, tsep)[2] for d, s in sc]
         wrong = sum(max(s, key=s.get) != d for d, s in sc)
