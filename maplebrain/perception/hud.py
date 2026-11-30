@@ -301,17 +301,56 @@ def in_quickslots(p) -> bool:
     return p is not None and x0 - 40 <= p[0] <= x1 + 40 and y0 - 60 <= p[1] <= y1 + 20
 
 
+# Our minimap marker as the game draws it (lossless Mac frames, 2026-11-28: every one of 236 dots is exactly this):
+# a yellow disc ('Y' H 25-28 S 187-222 V 254-255, 'y' its rim H 30 S 197 V 153) in a 1 px outline of grey 51 ('#').
+# A dimmed screen scales all of it (f000500009: 'Y' V 189, 'y' 113, '#' 38), and a frame scaled down from 3440 px
+# (tests/fixtures/minimap_perion.npz) blurs the outline to V 100-140 under a core of 230-255: so only the core and
+# the outline count, and the outline is 'dark' relative to the core (V < DOT_RING_DARK x the core's median V).
+_DOT = "..####.. .#yYYy#. #yYYYYy# #YYYYYY# #YYYYYY# #yYYYYy# .#yYYy#. ..####..".split()
+DOT_BODY = np.array([[c == "Y" for c in r] for r in _DOT])
+DOT_RING = np.array([[c == "#" for c in r] for r in _DOT])
+DOT_BODY_MIN, DOT_RING_MIN, DOT_RING_DARK = 0.85, 0.9, 0.6    # core yellow / outline dark, of the best placement:
+# on all 319 labeled msc-trainer frames + minimap_perion.npz, every dot scores core >= 0.96, outline >= 0.95; every
+# other yellow blob with a core >= 0.85 has an outline <= 0.5 (a lone yellow 6x6 square: 0.8)
+
+
+def _dot_fit(hsv, x, y) -> tuple[float, float]:
+    """(body, ring): the share of the sprite's core ('Y') that is yellow and of its outline ('#') that is dark, with
+    the sprite's corner at (x, y) of `hsv`; (0, 0) where it doesn't fit."""
+    win = hsv[y:y + 8, x:x + 8]
+    if x < 0 or y < 0 or win.shape[:2] != (8, 8):
+        return 0.0, 0.0
+    h, s, v = win[..., 0], win[..., 1], win[..., 2]
+    yellow = (h >= 23) & (h <= 35) & (s > 120) & (v > 120)
+    core = v[DOT_BODY & yellow]
+    dark = float((v[DOT_RING] < DOT_RING_DARK * np.median(core)).mean()) if core.size else 0.0
+    return float(yellow[DOT_BODY].mean()), dark
+
+
 def minimap_dot(frame, box=MINIMAP_BOX):
-    """Our yellow minimap marker (x, y) relative to the box's corner, or None if not exactly one round yellow dot.
-    A wider box (nav.localize: the whole canvas) keeps the same corner, so readings stay comparable."""
+    """Our yellow minimap marker (x, y) relative to the box's corner, or None unless exactly one marker is seen.
+    A wider box (nav.localize: the whole canvas) keeps the same corner, so readings stay comparable.
+
+    A marker is the _DOT sprite: a bright-yellow blob (hue 23-35, the party member's orange dot is hue 18-19) must
+    fit the sprite's disc (DOT_BODY_MIN) inside its dark outline (DOT_RING_MIN). Size alone let yellow bits of the
+    map art and the world through: Ellinia's minimap has an 8x1 yellow line, and the fixed box runs past narrower
+    minimaps (The Forest of Wisdom) into the world, where a slime's yellow eye made a second 'dot' (2026-11-28).
+    The box is searched 4 px wider so a dot on its edge is seen whole; its centre must be inside the box."""
     x0, y0, x1, y1 = box
-    m = cv2.inRange(cv2.cvtColor(frame[y0:y1, x0:x1], cv2.COLOR_BGR2HSV),
-                    np.array((23, 150, 180), np.uint8), np.array((35, 255, 255), np.uint8))
+    X0, Y0 = max(0, x0 - 4), max(0, y0 - 4)
+    hsv = cv2.cvtColor(frame[Y0:y1 + 4, X0:x1 + 4], cv2.COLOR_BGR2HSV)
+    m = cv2.inRange(hsv, np.array((23, 150, 180), np.uint8), np.array((35, 255, 255), np.uint8))
     n, _, st, ce = cv2.connectedComponentsWithStats(m)
-    # hue >= 23 (was 20) and >= 6 px: a party member's orange dot (hue 18-19, edges 20) made a 2nd 'dot' - no
-    # position for whole runs (rain1/rain2, 2026-11-02, in a party); ours is hue 26-28, 16-24 px
-    dots = [(float(ce[i][0]), float(ce[i][1])) for i in range(1, n)
-            if st[i][4] >= 6 and st[i][2] <= 8 and st[i][3] <= 8]
+    dots = []
+    for i in range(1, n):
+        if st[i][4] < 6 or st[i][2] > 8 or st[i][3] > 8:
+            continue
+        cx, cy = int(round(ce[i][0] - 3.5)), int(round(ce[i][1] - 3.5))      # the sprite's corner, +-1 px
+        fits = [_dot_fit(hsv, cx + dx, cy + dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
+        if any(body >= DOT_BODY_MIN and ring >= DOT_RING_MIN for body, ring in fits):   # the sprite: a dot; the
+            px, py = X0 + float(ce[i][0]) - x0, Y0 + float(ce[i][1]) - y0      # centroid: where (sub-px on rescaled
+            if 0 <= px < x1 - x0 and 0 <= py < y1 - y0:                         # frames: 0.4 px = 6 map px, test_localize)
+                dots.append((px, py))
     return dots[0] if len(dots) == 1 else None
 
 

@@ -57,7 +57,10 @@ def test_minimap_dot_ignores_a_party_dots_yellowish_rim_in_a_raw_frame():
     hsv[:, :] = (110, 200, 90)                                         # dark blue minimap background
     cv2.circle(hsv, (100, 100), 3, (21, 230, 240), -1)                 # party dot: yellowish rim (raw frame)
     cv2.circle(hsv, (100, 100), 1, (18, 240, 250), -1)                 # ...orange core
-    cv2.circle(hsv, (60, 100), 3, (27, 230, 250), -1)                  # us
+    for y, row in enumerate(hud._DOT):                                  # us: the game's sprite (hud._DOT)
+        for x, c in enumerate(row):
+            if c != ".":
+                hsv[96 + y, 56 + x] = {"Y": (27, 222, 255), "y": (30, 197, 153), "#": (0, 0, 51)}[c]
     frame = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     dot = hud.minimap_dot(frame)
     assert dot is not None and abs(dot[0] - (60 - hud.MINIMAP_BOX[0])) < 1
