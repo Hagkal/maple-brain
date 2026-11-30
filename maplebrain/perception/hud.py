@@ -5,10 +5,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-# Screen areas that are UI, not world: minimap, quest helper, chat, quickslots, status bar
-UI_RECTS = [(0, 0, 215, 195), (1140, 45, 1366, 160), (285, 630, 850, 768), (930, 620, 1085, 705),
-            (285, 700, 1366, 768)]
-# the 4x2 key layout at the bottom right (its keycaps; an item in a slot covers its keycap)
+# Screen areas that are UI, not world, per client layout. "windows" is upstream's (minimap, quest helper,
+# chat, quickslots, status bar). "mac" was measured on Hagai's lossless Mac session 2026-11-28 (PR #6): the chat
+# line starts at y~700, not 630, so the Windows mask hid our name tag on 5 of 278 frames low on the screen.
+UI_LAYOUTS = {
+    "windows": [(0, 0, 215, 195), (1140, 45, 1366, 160), (285, 630, 850, 768), (930, 620, 1085, 705),
+                (285, 700, 1366, 768)],
+    "mac": [(0, 0, 215, 200), (1140, 45, 1366, 160), (280, 700, 1090, 768), (1190, 550, 1366, 620)],
+}
+UI_RECTS = UI_LAYOUTS["windows"]
 QUICKSLOT_RECT = (930, 620, 1085, 705)
 SLOTS = {"shift": (942, 631), "insert": (977, 631), "home": (1012, 631), "pageup": (1047, 631),
          "ctrl": (942, 665), "delete": (977, 665), "end": (1012, 665), "pagedown": (1047, 665)}
@@ -17,11 +22,21 @@ MINIMAP_BOX = (4, 66, 210, 186)
 _ui_cache: dict = {}
 
 
+def set_ui_layout(name: str) -> None:
+    """Choose the client's UI layout for `ui_mask` ("windows", upstream's default, or "mac"). Call once at
+    startup; every reader that masks UI (tags, selfpos, motion, drops) follows it."""
+    global UI_RECTS
+    if name not in UI_LAYOUTS:
+        raise ValueError(f"unknown UI layout {name!r}; known: {sorted(UI_LAYOUTS)}")
+    UI_RECTS = UI_LAYOUTS[name]
+    _ui_cache.clear()
+
+
 def ui_mask(shape) -> np.ndarray:
-    """1 where the pixel is game world, 0 where it's UI."""
-    key = shape[:2]
+    """1 where the pixel is game world, 0 where it's UI (the layout chosen by `set_ui_layout`)."""
+    key = (shape[:2], tuple(UI_RECTS))
     if key not in _ui_cache:
-        m = np.ones(key, np.uint8)
+        m = np.ones(shape[:2], np.uint8)
         for x0, y0, x1, y1 in UI_RECTS:
             m[y0:y1, x0:x1] = 0
         _ui_cache[key] = m

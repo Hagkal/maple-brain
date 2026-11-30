@@ -193,3 +193,16 @@ def test_number_layouts_put_commas_at_thousands_only():
     assert hud._number(4) == ["d", ",", "d", "d", "d"]
     assert hud._number(7) == ["d", ",", "d", "d", "d", ",", "d", "d", "d"]
     assert hud._width(hud._number(5)) == 35                                   # "10,451": 5 x 6 + 5
+
+
+def test_ui_layout_mac_leaves_the_area_above_the_chat_line_as_world():
+    from maplebrain.perception import hud
+    try:
+        assert hud.ui_mask((768, 1366))[650, 500] == 0          # upstream (Windows) chat box
+        hud.set_ui_layout("mac")
+        assert hud.ui_mask((768, 1366))[650, 500] == 1          # Mac: the chat line starts at y~700
+        assert hud.ui_mask((768, 1366))[740, 500] == 0          # the status bar is UI on both
+        with pytest.raises(ValueError):
+            hud.set_ui_layout("linux")
+    finally:
+        hud.set_ui_layout("windows")
