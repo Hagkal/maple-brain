@@ -172,16 +172,18 @@ def _corr(region, c: _Canvas, x: int, y: int, trim: float = TRIM) -> float:
     return float(np.corrcoef(a[keep], b[keep])[0, 1])
 
 
-def _centred_x(gray: np.ndarray, win: Window, cw: int) -> int | None:
+def _centred_x(gray: np.ndarray, win: Window, cw: int, cols: np.ndarray | None = None) -> int | None:
     """Screen x of a canvas `cw` wide if one sits in the window: centred, give or take CENTRE_TOL px, with its sides
     darker than what's beside them, on average (a bright marker against one side weakens that one: A Split Road's right
     edge 34 vs ~140 at the top and bottom). None: no such edges, the canvas on screen has another width."""
     x = win.x + (win.w - cw) // 2
+    if cols is None:
+        cols = gray.mean(0)                     # each column's mean: fits() computes it once for every canvas
     best, at = EDGE, None
     for s in range(max(x - CENTRE_TOL, 1), x + CENTRE_TOL + 1):
         if s + cw >= gray.shape[1]:
             break
-        contrast = (gray[:, s - 1].mean() - gray[:, s].mean() + gray[:, s + cw].mean() - gray[:, s + cw - 1].mean()) / 2
+        contrast = (cols[s - 1] - cols[s] + cols[s + cw] - cols[s + cw - 1]) / 2
         if contrast >= best:
             best, at = contrast, s
     return at
@@ -232,12 +234,13 @@ class MapIdentifier:
     def fits(self, frame, win: Window) -> dict[int, tuple]:
         """Every map the measured window can be showing: {map id: (score, canvas' screen x, canvas' screen y)}."""
         gray = cv2.cvtColor(np.ascontiguousarray(frame[win.y:win.y + win.h]), cv2.COLOR_BGR2GRAY).astype(np.float32)
+        cols = gray.mean(0)
         best = {}
         for k, c in self.canvases.items():
             ch, cw = c.bgr.shape[:2]
             if cw > win.w + WIDTH_TOL or ch < win.h - 2:
                 continue
-            x = _centred_x(gray, win, cw)
+            x = _centred_x(gray, win, cw, cols)
             if x is None:
                 continue
             h = min(ch, win.h)
