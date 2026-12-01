@@ -12,9 +12,11 @@ high-pass -> windows with almost no texture are excluded. HUD/chat are blanked s
 The template is per character (`load_self_tag`): the tag shows the character's name, so another character's
 template never matches (the upstream author's JenkinsJob tag found our Kagai on 0 of 22 Mac frames, CV review
 2026-11-29 #10). `tools/make_self_tag.py` cuts one from a labelled frame; with none, `load_self_tag` refuses.
-Later: read the tag's text with the banner glyph reader instead of matching a picture (not built yet).
+On a lossless frame, `find_self_and_pet` first looks for our name's own letters (perception/tagtext.py): exact,
+and found under or over the pet's tag; the template is the fallback (lossy frames, fades, portal light).
 """
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
@@ -160,3 +162,134 @@ def cut_self_tag(frame, box) -> np.ndarray:
     if x < 0 or y < 0 or x + w > frame.shape[1] or y + h > frame.shape[0] or w < 12 or h < 8:
         raise ValueError(f"tag box {box} is not inside the {frame.shape[1]}x{frame.shape[0]} frame")
     return np.ascontiguousarray(cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY))
+
+
+# ------------------------------------------------------------------------------- us and our pet, by name
+BODIES = Path(__file__).resolve().parents[2] / "assets" / "bodies.json"     # tools/measure_body.py
+
+
+def load_body(name: str, path: Path = BODIES) -> dict | None:
+    """Where `name`'s body is around its name tag, measured on lossless frames (tools/measure_body.py):
+    {left, right, top, bottom} in px from the tag box's top centre (x right, y down; top < 0: above the tag), plus
+    how it was measured. None when `name` hasn't been measured."""
+    p = Path(path)
+    if not p.exists():
+        return None
+    return json.loads(p.read_text(encoding="utf-8")).get(name)
+
+
+def body_box(tag, body: dict) -> tuple:
+    """(x, y, w, h) of the body standing on `tag` (x, y, w, h: its name tag's box), from load_body's measure."""
+    cx, top = tag[0] + tag[2] / 2, tag[1]
+    x0, x1 = int(round(cx + body["left"])), int(round(cx + body["right"])) + 1
+    y0, y1 = int(round(top + body["top"])), int(round(top + body["bottom"])) + 1
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
+@dataclass
+class SelfPet:
+    """Our tag and our pet's. `me` / `pet`: (x, y, w, h, score) of the tag box or None with `me_why` / `pet_why`;
+    `me_how`: "name" (our letters, exact) or "template" (find_self). `on_top`: "self" or "pet" when the two tags
+    overlap (the other's letters are greyed under it), None otherwise or when unknown. `me_body` / `pet_body`:
+    (x, y, w, h) over each tag (assets/bodies.json), None when not measured."""
+    me: tuple | None = None
+    me_how: str | None = None
+    me_why: str | None = None
+    pet: tuple | None = None
+    pet_how: str | None = None
+    pet_why: str | None = None
+    on_top: str | None = None
+    me_body: tuple | None = None
+    pet_body: tuple | None = None
+
+    def to_dict(self) -> dict:
+        return {k: (list(v) if isinstance(v, tuple) else v) for k, v in self.__dict__.items()}
+
+
+def _overlap(a, b) -> bool:
+    return a is not None and b is not None and a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and \
+        a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def find_self_and_pet(frame, name: str, pet: str | None = None, template=None, near=None, pet_near=None,
+                      reader=None, ui=None, min_score=0.66, pet_template=None, pet_score=0.7) -> SelfPet:
+    """Our tag and our pet's, by name. Ours: our letters (tagtext.find_name: white, or grey under the pet's box), near
+    `near` (last tag top centre) and then anywhere; else `template` (find_self) when given. The pet's: its name's
+    letters near `pet_near`, then near us, then anywhere (another player's pet can share the name: the nearest is
+    ours), else `pet_template` (find_self at `pet_score`) near where it was. Needs a lossless 1:1 frame for the
+    names; `ui`: as find_self. `pet_how` says which found it."""
+    from . import tagtext
+    out = SelfPet()
+    reader = reader or tagtext._reader()
+    hit = None
+    try:
+        if near is not None:
+            hit = tagtext.find_name(frame, name, reader, ui=ui, near=near)
+        hit = hit or tagtext.find_name(frame, name, reader, ui=ui)
+    except KeyError as e:                                   # a letter of the name not harvested yet
+        out.me_why = f"name not readable: {e}"
+    if hit is not None:
+        out.me, out.me_how = (*hit.box, round(hit.score, 3)), "name"
+    elif template is not None:
+        me = find_self(frame, template, near=near, min_score=min_score, ui=ui) if near is not None else None
+        me = me or find_self(frame, template, min_score=min_score, ui=ui)
+        if me is not None:
+            out.me, out.me_how = (me[0], me[1], me[2], me[3], round(float(me[4]), 3)), "template"
+    if out.me is None:
+        out.me_why = out.me_why or "tag not found (by name" + (" or template)" if template is not None else ")")
+    phit = None
+    if pet:
+        try:
+            for where in (pet_near, (out.me[0] + out.me[2] / 2, out.me[1]) if out.me else None):
+                if where is not None and phit is None:
+                    phit = tagtext.find_name(frame, pet, reader, ui=ui, near=where)
+            phit = phit or tagtext.find_name(frame, pet, reader, ui=ui)
+        except KeyError as e:
+            out.pet_why = f"name not readable: {e}"
+        if phit is not None:
+            out.pet, out.pet_how = (*phit.box, round(phit.score, 3)), "name"
+        elif pet_template is not None:
+            for where in (pet_near, (out.me[0] + out.me[2] / 2, out.me[1]) if out.me else None):
+                if where is not None and out.pet is None:
+                    ph = find_self(frame, pet_template, near=where, radius=160, min_score=pet_score, edges=False,
+                                   ui=ui)
+                    if ph is not None and not _overlap(ph[:4], out.me):
+                        out.pet, out.pet_how = (ph[0], ph[1], ph[2], ph[3], round(float(ph[4]), 3)), "template"
+        if out.pet is None:
+            out.pet_why = out.pet_why or "pet tag not found"
+    if hit is not None and phit is not None and _overlap(hit.box, phit.box):
+        if hit.on_top >= 0.9 > phit.on_top:
+            out.on_top = "self"
+        elif phit.on_top >= 0.9 > hit.on_top:
+            out.on_top = "pet"
+    me_b, pet_b = load_body(name), load_body(pet) if pet else None
+    if out.me is not None and me_b:
+        out.me_body = body_box(out.me, me_b)
+    if out.pet is not None and pet_b:
+        out.pet_body = body_box(out.pet, pet_b)
+    return out
+
+
+def split_tags(boxes, me=None, pet=None, min_w: int = 12) -> list[tuple[tuple, str]]:
+    """find_tags boxes labelled "self", "pet" or "other". find_tags merges touching tags ("Kagai" + "Brown Puppy",
+    or a stranger's beside ours) into one box: such a box is cut at our and the pet's tag boxes, and what's left
+    beside them (at least `min_w` px wide) is "other". Boxes (x, y, w, h); me / pet: tag boxes or None."""
+    out = []
+    mine = [(b, k) for b, k in ((me, "self"), (pet, "pet")) if b is not None]
+    for box in boxes:
+        x, y, w, h = (int(v) for v in box[:4])
+        hits = [(b, k) for b, k in mine if _overlap((x, y, w, h), b)]
+        if not hits:
+            out.append(((x, y, w, h), "other"))
+            continue
+        spans = sorted((max(x, int(b[0])), min(x + w, int(b[0] + b[2])), k) for b, k in hits)
+        for a, e, k in spans:
+            out.append(((a, y, e - a, h), k))
+        cut = x
+        for a, e, _ in spans:
+            if a - cut >= min_w:
+                out.append(((cut, y, a - cut, h), "other"))
+            cut = max(cut, e)
+        if x + w - cut >= min_w:
+            out.append(((cut, y, x + w - cut, h), "other"))
+    return out
