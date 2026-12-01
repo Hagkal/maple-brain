@@ -23,7 +23,8 @@ A winner needs a minimum correlation and a lead over any other fitting map, aver
    (a letter not yet harvested), only their minimaps are compared below; when there is no banner to read (the
    compact minimap, a covered or fading one, compressed video), every map's is. A banner read but matching no
    name is no answer: the picture would only guess (MapMatch.banner keeps the read, to save its crop).
-`MapMatch.source` says which path answered: "banner", "banner+minimap" or "minimap".
+`MapMatch.source` says which path answered: "banner", "banner+minimap", "banner~+minimap" (a banner in shifted
+colours, corrected and read: its names only narrow the minimap's choice, which must confirm even one) or "minimap".
 """
 import json
 import os
@@ -277,6 +278,16 @@ class MapIdentifier:
             if m.map_id is None:
                 m.why = f"the banner reads one of {sorted(names)}; {m.why}"
             return m
+        inexact = [r for r in reads if r.status == _banner.INEXACT and r.names]
+        if inexact:                                              # colours off, corrected and read: a hint only
+            names = frozenset.intersection(*(r.names for r in inexact))
+            ids = [k for k, n in self.names.items() if n in names]
+            if ids and any(k in self.canvases for k in ids):
+                m = self._by_minimap(frames, only=set(ids))      # the minimap must confirm, even for one name
+                m.source, m.banner, m.candidates = "banner~+minimap", last, sorted(names)
+                if m.map_id is None:
+                    m.why = f"the banner (colours off by {inexact[-1].shift}) reads one of {sorted(names)}; {m.why}"
+                return m
         if not self.canvases:
             return MapMatch(None, why="no banner, and no minimaps on disk (assets build)", source="minimap", banner=last)
         m = self._by_minimap(frames)
