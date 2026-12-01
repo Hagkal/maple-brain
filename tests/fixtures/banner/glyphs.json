@@ -7,6 +7,7 @@
     {"file": "field_south_of_ellinia.png", "name": "T h e F ie l d S o ut h of E l l i n i a"},
     {"file": "forest_of_wisdom.png", "name": "T h e Fo re s t of W i s d o m"},
     {"file": "forest_south_of_ellinia.png", "name": "T h e Fo re s t S o ut h of E l l i n i a"},
-    {"file": "dungeon_southern_forest3.png", "name": "D u n ge o n , S o ut h e r n Fo re s t I I I"}
+    {"file": "dungeon_southern_forest3.png", "name": "D u n ge o n , S o ut h e r n Fo re s t I I I"},
+    {"file": "sleepywood.png", "street": "D u n ge o n", "name": "S le e py w o o d"}
   ]
 }
