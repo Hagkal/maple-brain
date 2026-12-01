@@ -1,0 +1,96 @@
+[
+ {
+  "file": "ellinia_npc_yellow_line.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000256012",
+  "map": "Ellinia",
+  "dot": [
+   81.5,
+   55.5
+  ],
+  "note": "an 8x1 yellow line in the map art made a second dot"
+ },
+ {
+  "file": "wisdom_slime_eye.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000308004",
+  "map": "The Forest of Wisdom",
+  "dot": [
+   74.5,
+   55.5
+  ],
+  "note": "a slime's yellow eye in the world right of the narrow minimap, inside the box"
+ },
+ {
+  "file": "wisdom_slime_eye2.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000512008",
+  "map": "The Forest of Wisdom",
+  "dot": [
+   90.5,
+   55.5
+  ],
+  "note": "two yellow bits of a slime in the world right of the minimap"
+ },
+ {
+  "file": "kerning_yellow_bits.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000000000",
+  "map": "Kerning City",
+  "dot": [
+   133.5,
+   51.5
+  ],
+  "note": "2x5 yellow bits of the map art"
+ },
+ {
+  "file": "kerning_crowded.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000030002",
+  "map": "Kerning City",
+  "dot": [
+   122.5,
+   46.5
+  ],
+  "note": "crowded minimap, a name over it"
+ },
+ {
+  "file": "dimmed_dungeon.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000500009",
+  "map": "Dungeon, Southern Forest III",
+  "dot": [
+   119.5,
+   42.5
+  ],
+  "note": "dimmed screen: the dot is at 74 % brightness"
+ },
+ {
+  "file": "line1_edge.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000176004",
+  "map": "Line 1 <Area 1>",
+  "dot": null,
+  "note": "dot centre past the box edge: None in MINIMAP_BOX, whole in a wider box"
+ },
+ {
+  "file": "line1_near_edge.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000194007",
+  "map": "Line 1 <Area 1>",
+  "dot": [
+   194.5,
+   40.5
+  ],
+  "note": "dot 6 px inside the box edge"
+ },
+ {
+  "file": "loading_black.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000318005",
+  "map": "The Forest South of Ellinia",
+  "dot": null,
+  "note": "loading screen, no minimap"
+ },
+ {
+  "file": "field_live_snap.png",
+  "source": "msc-trainer live snap 20261130-202534-993",
+  "map": "The Field South of Ellinia",
+  "dot": [
+   105.5,
+   85.5
+  ],
+  "note": "lossless live mirror frame"
+ }
+]
