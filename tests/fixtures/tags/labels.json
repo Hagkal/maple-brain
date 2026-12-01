@@ -1,0 +1,143 @@
+[
+ {
+  "file": "kerning_overlap.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000050009",
+  "offset": [
+   600,
+   520
+  ],
+  "tags": [
+   [
+    673,
+    548,
+    76,
+    16
+   ],
+   [
+    738,
+    548,
+    35,
+    16
+   ],
+   [
+    845,
+    548,
+    44,
+    16
+   ]
+  ],
+  "note": "Brown Puppy under Kagai: two boxes overlapping (old: one merged box)"
+ },
+ {
+  "file": "kerning_sign_niora.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000050009",
+  "offset": [
+   1060,
+   180
+  ],
+  "tags": [],
+  "note": "a NIORA sign: no tag (old: a tag)"
+ },
+ {
+  "file": "kerning_sign_cafe.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000034007",
+  "offset": [
+   1000,
+   550
+  ],
+  "tags": [],
+  "note": "a caf\u00e9 sign: no tag (old: a tag)"
+ },
+ {
+  "file": "kerning_over_black.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000030002",
+  "offset": [
+   180,
+   60
+  ],
+  "tags": [
+   [
+    238,
+    96,
+    38,
+    16
+   ]
+  ],
+  "note": "Opera over a near-black wall: the box is seen where the outside is bright enough"
+ },
+ {
+  "file": "wisdom_15_rows.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000302005",
+  "offset": [
+   270,
+   480
+  ],
+  "tags": [
+   [
+    326,
+    514,
+    62,
+    16
+   ]
+  ],
+  "note": "Tallowbun on leaves: one box (blue channel 0 -> 6 is noise)"
+ },
+ {
+  "file": "perion_live_snap.png",
+  "source": "msc-trainer live snap 20261130-195150-220",
+  "offset": [
+   620,
+   500
+  ],
+  "tags": [
+   [
+    691,
+    548,
+    36,
+    16
+   ],
+   [
+    736,
+    546,
+    77,
+    16
+   ]
+  ],
+  "note": "Kagai and Brown Puppy (live mirror snap)"
+ },
+ {
+  "file": "sleepywood_live_snap.png",
+  "source": "msc-trainer live snap 20261201-001133-781",
+  "offset": [
+   440,
+   520
+  ],
+  "tags": [
+   [
+    480,
+    548,
+    32,
+    16
+   ],
+   [
+    693,
+    548,
+    36,
+    16
+   ],
+   [
+    741,
+    548,
+    70,
+    16
+   ],
+   [
+    1014,
+    548,
+    54,
+    16
+   ]
+  ],
+  "note": "Luna, Kagai, Brown Puppy, Black Kitt(y) under an NPC tag (live mirror snap)"
+ }
+]
