@@ -7,8 +7,8 @@ wrong). Every reading must fill its measured layout exactly and every glyph must
 Templates are cut from recorded frames by tools/hudtext/make_templates.py, which also says where each one came from;
 tools/hudtext/measure.py measures the readers on whole sessions.
 
-Known limits: no recorded frame shows a '7' in a level box, so a level with a 7 abstains until one is cut (a digit
-without a template scored <= 0.894 against the others, under the 0.92 gate). Three-digit levels use the measured box
+Known limits: no recorded frame shows a '7' in a level box; its template is drawn, fitted to an online screenshot
+(tools/hudtext/make_templates.py DRAWN): a 7 off by a pixel still reads, one further off abstains. Three-digit levels use the measured box
 pitch but were never seen. In the 6x7 EXP font two digits can differ by one pixel, so a dot that covers exactly that
 pixel (8 -> 3) is read as the other digit; a reading over time (or ExpMeter's points/% check) has to catch that.
 """
