@@ -1,0 +1,1085 @@
+{
+ "about": "Monsters labelled by eye (2026-11-30) on 1366x768 frames. box=[x,y,w,h] screen px; partial=1: about half or more hidden (UI window, another mob, our character, a skill effect, the screen edge). Sources: msc-trainer data/live/snaps (perion_corner_*, field_live) and session 2026-11-28_2026-11-29-00-30-31 frames f000NNNNNN (native pixels via msc_trainer.eval.frames.game_picture).",
+ "frames": {
+  "perion_corner_1": {
+   "map": 10004040,
+   "source": "20261130-195150-220.png",
+   "mobs": [
+    {
+     "mob": 3,
+     "box": [
+      272,
+      390,
+      39,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      304,
+      402,
+      36,
+      24
+     ],
+     "partial": false
+    },
+    {
+     "mob": 5,
+     "box": [
+      1238,
+      502,
+      37,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      50,
+      386,
+      30,
+      26
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "perion_corner_2": {
+   "map": 10004040,
+   "source": "20261130-195151-728.png",
+   "mobs": [
+    {
+     "mob": 3,
+     "box": [
+      272,
+      388,
+      37,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 5,
+     "box": [
+      1172,
+      496,
+      35,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 3,
+     "box": [
+      190,
+      378,
+      35,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      306,
+      398,
+      32,
+      26
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "perion_corner_3": {
+   "map": 10004040,
+   "source": "20261130-195153-789.png",
+   "mobs": [
+    {
+     "mob": 5,
+     "box": [
+      1176,
+      496,
+      35,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      210,
+      388,
+      36,
+      25
+     ],
+     "partial": false
+    },
+    {
+     "mob": 3,
+     "box": [
+      142,
+      380,
+      35,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 3,
+     "box": [
+      188,
+      380,
+      35,
+      34
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "perion_corner_4": {
+   "map": 10004040,
+   "source": "20261130-195154-478.png",
+   "mobs": [
+    {
+     "mob": 5,
+     "box": [
+      1176,
+      496,
+      35,
+      34
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      206,
+      388,
+      36,
+      25
+     ],
+     "partial": false
+    },
+    {
+     "mob": 3,
+     "box": [
+      190,
+      380,
+      35,
+      34
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "field_live": {
+   "map": 10002010,
+   "source": "20261130-202534-993.png",
+   "mobs": [
+    {
+     "mob": 6,
+     "box": [
+      364,
+      242,
+      61,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 6,
+     "box": [
+      646,
+      278,
+      61,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 6,
+     "box": [
+      782,
+      254,
+      61,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 11,
+     "box": [
+      776,
+      34,
+      61,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 11,
+     "box": [
+      572,
+      274,
+      61,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 6,
+     "box": [
+      466,
+      48,
+      84,
+      54
+     ],
+     "partial": false
+    },
+    {
+     "mob": 6,
+     "box": [
+      190,
+      163,
+      52,
+      52
+     ],
+     "partial": true
+    },
+    {
+     "mob": 6,
+     "box": [
+      530,
+      280,
+      58,
+      52
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "field_294006": {
+   "map": 10002010,
+   "source": "f000294006",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      24,
+      490,
+      61,
+      71
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      344,
+      172,
+      60,
+      46
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      162,
+      418,
+      63,
+      84
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      322,
+      165,
+      32,
+      52
+     ],
+     "partial": true
+    },
+    {
+     "mob": 6,
+     "box": [
+      330,
+      0,
+      62,
+      16
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "field_296010": {
+   "map": 10002010,
+   "source": "f000296010",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      378,
+      178,
+      54,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      176,
+      528,
+      62,
+      53
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      350,
+      176,
+      40,
+      48
+     ],
+     "partial": true
+    },
+    {
+     "mob": 7,
+     "box": [
+      288,
+      458,
+      50,
+      48
+     ],
+     "partial": true
+    },
+    {
+     "mob": 6,
+     "box": [
+      420,
+      0,
+      62,
+      42
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "field_526004": {
+   "map": 10002010,
+   "source": "f000526004",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      586,
+      434,
+      54,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      448,
+      440,
+      64,
+      49
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      446,
+      414,
+      54,
+      40
+     ],
+     "partial": true
+    },
+    {
+     "mob": 6,
+     "box": [
+      370,
+      186,
+      62,
+      51
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "field_532005": {
+   "map": 10002010,
+   "source": "f000532005",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      222,
+      334,
+      54,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 6,
+     "box": [
+      448,
+      230,
+      62,
+      51
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "wisdom_302005": {
+   "map": 10002020,
+   "source": "f000302005",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      210,
+      90,
+      54,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      264,
+      116,
+      60,
+      46
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      518,
+      112,
+      64,
+      49
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      170,
+      520,
+      36,
+      25
+     ],
+     "partial": false
+    },
+    {
+     "mob": 2,
+     "box": [
+      58,
+      516,
+      36,
+      25
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "wisdom_308004": {
+   "map": 10002020,
+   "source": "f000308004",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      784,
+      116,
+      70,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      326,
+      118,
+      69,
+      49
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      640,
+      96,
+      61,
+      71
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      900,
+      120,
+      60,
+      46
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      198,
+      118,
+      64,
+      49
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      160,
+      120,
+      40,
+      46
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "wisdom_310004": {
+   "map": 10002020,
+   "source": "f000310004",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      465,
+      124,
+      52,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      505,
+      128,
+      52,
+      48
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      440,
+      126,
+      40,
+      50
+     ],
+     "partial": true
+    },
+    {
+     "mob": 7,
+     "box": [
+      964,
+      128,
+      64,
+      49
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      1128,
+      106,
+      54,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      1190,
+      104,
+      63,
+      67
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "wisdom_312005": {
+   "map": 10002020,
+   "source": "f000312005",
+   "mobs": [
+    {
+     "mob": 7,
+     "box": [
+      442,
+      126,
+      57,
+      50
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      374,
+      128,
+      69,
+      49
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      658,
+      130,
+      60,
+      46
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      1026,
+      104,
+      50,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      1038,
+      140,
+      52,
+      34
+     ],
+     "partial": true
+    },
+    {
+     "mob": 7,
+     "box": [
+      1146,
+      106,
+      54,
+      61
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "dungeon_370001": {
+   "map": 10002033,
+   "source": "f000370001",
+   "mobs": [
+    {
+     "mob": 13,
+     "box": [
+      596,
+      126,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      518,
+      128,
+      56,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      574,
+      408,
+      56,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      880,
+      628,
+      56,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      690,
+      210,
+      63,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      794,
+      164,
+      57,
+      50
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      648,
+      132,
+      52,
+      48
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "dungeon_380011": {
+   "map": 10002033,
+   "source": "f000380011",
+   "mobs": [
+    {
+     "mob": 13,
+     "box": [
+      600,
+      64,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      880,
+      150,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      534,
+      382,
+      63,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      684,
+      120,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      650,
+      0,
+      70,
+      45
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "dungeon_430003": {
+   "map": 10002033,
+   "source": "f000430003",
+   "mobs": [
+    {
+     "mob": 13,
+     "box": [
+      700,
+      556,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      886,
+      294,
+      56,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      562,
+      582,
+      63,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      906,
+      506,
+      63,
+      66
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      528,
+      308,
+      69,
+      49
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "dungeon_470004": {
+   "map": 10002033,
+   "source": "f000470004",
+   "mobs": [
+    {
+     "mob": 13,
+     "box": [
+      536,
+      346,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      858,
+      378,
+      56,
+      52
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      854,
+      144,
+      56,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      584,
+      136,
+      54,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      624,
+      602,
+      61,
+      71
+     ],
+     "partial": false
+    },
+    {
+     "mob": 13,
+     "box": [
+      464,
+      158,
+      56,
+      51
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      814,
+      68,
+      63,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 7,
+     "box": [
+      808,
+      468,
+      63,
+      67
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "line1_090005": {
+   "map": 10003061,
+   "source": "f000090005",
+   "mobs": [
+    {
+     "mob": 14,
+     "box": [
+      830,
+      510,
+      62,
+      60
+     ],
+     "partial": true
+    },
+    {
+     "mob": 14,
+     "box": [
+      1275,
+      520,
+      60,
+      60
+     ],
+     "partial": true
+    }
+   ]
+  },
+  "line1_110005": {
+   "map": 10003061,
+   "source": "f000110005",
+   "mobs": [
+    {
+     "mob": 14,
+     "box": [
+      252,
+      350,
+      66,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 14,
+     "box": [
+      1098,
+      460,
+      66,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 14,
+     "box": [
+      994,
+      570,
+      58,
+      61
+     ],
+     "partial": false
+    },
+    {
+     "mob": 14,
+     "box": [
+      1118,
+      350,
+      66,
+      67
+     ],
+     "partial": false
+    },
+    {
+     "mob": 14,
+     "box": [
+      440,
+      356,
+      68,
+      66
+     ],
+     "partial": false
+    }
+   ]
+  },
+  "line1_120004": {
+   "map": 10003061,
+   "source": "f000120004",
+   "mobs": [
+    {
+     "mob": 14,
+     "box": [
+      80,
+      614,
+      62,
+      56
+     ],
+     "partial": false
+    },
+    {
+     "mob": 14,
+     "box": [
+      868,
+      480,
+      68,
+      66
+     ],
+     "partial": false
+    }
+   ]
+  }
+ }
+}
