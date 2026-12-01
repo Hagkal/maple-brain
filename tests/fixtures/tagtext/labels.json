@@ -1,0 +1,2641 @@
+{
+ "about": "Name tags cut from lossless 1366x768 frames (msc-trainer data, paths under data/), read by eye. `box`: find_tags' box in the crop; `origin`: the crop's top-left in the frame. `whole`: names fully visible (letters and box) that a reader should give; `maybe`: names a reader may give or abstain on (an edge covered by a sprite, mob level boxes in their own small font). Anything else read as a name is wrong.",
+ "tags": [
+  {
+   "file": "f000030002_549_480.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000030002.png",
+   "origin": [
+    533,
+    464
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000034007_1062_589.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000034007.png",
+   "origin": [
+    1046,
+    573
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    55,
+    21
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000038003_600_489.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000038003.png",
+   "origin": [
+    584,
+    473
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    79,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000042004_84_373.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000042004.png",
+   "origin": [
+    68,
+    357
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    51,
+    14
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000042004_560_582.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000042004.png",
+   "origin": [
+    544,
+    566
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000044003_1301_354.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000044003.png",
+   "origin": [
+    1285,
+    338
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    38,
+    17
+   ],
+   "whole": [],
+   "maybe": [],
+   "note": "the l's stem is not white here (something drawn over it)"
+  },
+  {
+   "file": "f000046005_540_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000046005.png",
+   "origin": [
+    524,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    108,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000048006_540_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000048006.png",
+   "origin": [
+    524,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    103,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000050009_670_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000050009.png",
+   "origin": [
+    654,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    106,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000054004_730_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000054004.png",
+   "origin": [
+    714,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    99,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000056009_1322_337.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000056009.png",
+   "origin": [
+    1306,
+    321
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    38,
+    17
+   ],
+   "whole": [
+    "Snail"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000060005_756_195.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000060005.png",
+   "origin": [
+    740,
+    179
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    38,
+    17
+   ],
+   "whole": [
+    "Snail"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000062006_440_126.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000062006.png",
+   "origin": [
+    424,
+    110
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    35,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000062006_1312_31.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000062006.png",
+   "origin": [
+    1296,
+    15
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    57,
+    18
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000072009_600_533.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000072009.png",
+   "origin": [
+    584,
+    517
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    101,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000074008_674_463.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000074008.png",
+   "origin": [
+    658,
+    447
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    63,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000078007_678_524.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000078007.png",
+   "origin": [
+    662,
+    508
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    39,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000078007_706_405.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000078007.png",
+   "origin": [
+    690,
+    389
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    20
+   ],
+   "whole": [
+    "Bubbling"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000080009_1080_410.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000080009.png",
+   "origin": [
+    1064,
+    394
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    53,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000082006_717_566.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000082006.png",
+   "origin": [
+    701,
+    550
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    38,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000082006_786_566.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000082006.png",
+   "origin": [
+    770,
+    550
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    30,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000082006_994_332.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000082006.png",
+   "origin": [
+    978,
+    316
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    53,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000084004_669_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000084004.png",
+   "origin": [
+    653,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    88,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000084004_848_548.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000084004.png",
+   "origin": [
+    832,
+    532
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    22
+   ],
+   "whole": [],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000086007_680_555.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000086007.png",
+   "origin": [
+    664,
+    539
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    38,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000086007_723_552.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000086007.png",
+   "origin": [
+    707,
+    536
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    22
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000090005_690_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000090005.png",
+   "origin": [
+    674,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000094004_687_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000094004.png",
+   "origin": [
+    671,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    19
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000096005_734_579.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000096005.png",
+   "origin": [
+    718,
+    563
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000100009_781_506.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000100009.png",
+   "origin": [
+    765,
+    490
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000102007_772_429.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000102007.png",
+   "origin": [
+    756,
+    413
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000106005_587_536.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000106005.png",
+   "origin": [
+    571,
+    520
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    91,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000108009_624_549.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000108009.png",
+   "origin": [
+    608,
+    533
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    107,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000112005_562_426.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000112005.png",
+   "origin": [
+    546,
+    410
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    150,
+    20
+   ],
+   "whole": [
+    "Bubbling"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000112005_605_550.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000112005.png",
+   "origin": [
+    589,
+    534
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    88,
+    21
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000116009_415_423.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000116009.png",
+   "origin": [
+    399,
+    407
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    90,
+    20
+   ],
+   "whole": [
+    "Bubbling"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000116009_680_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000116009.png",
+   "origin": [
+    664,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    89,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000120004_666_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000120004.png",
+   "origin": [
+    650,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000120004_836_548.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000120004.png",
+   "origin": [
+    820,
+    532
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    84,
+    20
+   ],
+   "whole": [
+    "Bubbling"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000128009_298_455.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000128009.png",
+   "origin": [
+    282,
+    439
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    22
+   ],
+   "whole": [
+    "Bubbling"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000134005_500_517.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000134005.png",
+   "origin": [
+    484,
+    501
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    105,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000134005_590_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000134005.png",
+   "origin": [
+    574,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    155,
+    21
+   ],
+   "whole": [
+    "Bubbling"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000136005_618_462.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000136005.png",
+   "origin": [
+    602,
+    446
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    125,
+    21
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000138004_398_580.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000138004.png",
+   "origin": [
+    382,
+    564
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    80,
+    18
+   ],
+   "whole": [],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000140006_719_451.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000140006.png",
+   "origin": [
+    703,
+    435
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    85,
+    22
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000152010_786_453.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000152010.png",
+   "origin": [
+    770,
+    437
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    20
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000154005_719_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000154005.png",
+   "origin": [
+    703,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    73,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000156005_773_579.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000156005.png",
+   "origin": [
+    757,
+    563
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    32,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000158005_715_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000158005.png",
+   "origin": [
+    699,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    52,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000160004_875_517.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000160004.png",
+   "origin": [
+    859,
+    501
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    22
+   ],
+   "whole": [],
+   "maybe": [
+    "Bubbling",
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000170004_600_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000170004.png",
+   "origin": [
+    584,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    85,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000172003_628_579.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000172003.png",
+   "origin": [
+    612,
+    563
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    30,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000172003_643_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000172003.png",
+   "origin": [
+    627,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    71,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000176004_641_481.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000176004.png",
+   "origin": [
+    625,
+    465
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    90,
+    22
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000180002_672_518.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000180002.png",
+   "origin": [
+    656,
+    502
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    89,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000182005_646_532.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000182005.png",
+   "origin": [
+    630,
+    516
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    45,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000184008_569_533.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000184008.png",
+   "origin": [
+    553,
+    517
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    85,
+    22
+   ],
+   "whole": [],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000184008_667_532.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000184008.png",
+   "origin": [
+    651,
+    516
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    107,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000188006_554_541.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000188006.png",
+   "origin": [
+    538,
+    525
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    85,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000190005_758_481.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000190005.png",
+   "origin": [
+    742,
+    465
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    90,
+    19
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000194007_543_558.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000194007.png",
+   "origin": [
+    527,
+    542
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    64,
+    19
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000198003_565_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000198003.png",
+   "origin": [
+    549,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    35,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000200008_624_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000200008.png",
+   "origin": [
+    608,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    156,
+    21
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000204007_902_455.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000204007.png",
+   "origin": [
+    886,
+    439
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    87,
+    20
+   ],
+   "whole": [],
+   "maybe": [
+    "Bubbling",
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000212005_680_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000212005.png",
+   "origin": [
+    664,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    44,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000220008_568_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000220008.png",
+   "origin": [
+    552,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [],
+   "maybe": [
+    "Brown Puppy"
+   ]
+  },
+  {
+   "file": "f000222005_573_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000222005.png",
+   "origin": [
+    557,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    59,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000228003_641_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000228003.png",
+   "origin": [
+    625,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    75,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000230005_596_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000230005.png",
+   "origin": [
+    580,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    86,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000232009_487_455.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000232009.png",
+   "origin": [
+    471,
+    439
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    93,
+    22
+   ],
+   "whole": [],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000234010_564_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000234010.png",
+   "origin": [
+    548,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    104,
+    19
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000236006_492_454.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000236006.png",
+   "origin": [
+    476,
+    438
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    133,
+    19
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000238002_592_451.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000238002.png",
+   "origin": [
+    576,
+    435
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    136,
+    22
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000238002_638_580.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000238002.png",
+   "origin": [
+    622,
+    564
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    34,
+    16
+   ],
+   "whole": [],
+   "maybe": [
+    "Lv. 15"
+   ]
+  },
+  {
+   "file": "f000254006_642_596.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000254006.png",
+   "origin": [
+    626,
+    580
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000258005_636_271.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000258005.png",
+   "origin": [
+    620,
+    255
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    45,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000260009_607_562.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000260009.png",
+   "origin": [
+    591,
+    546
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    98,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000262009_634_545.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000262009.png",
+   "origin": [
+    618,
+    529
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    98,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000264007_673_553.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000264007.png",
+   "origin": [
+    657,
+    537
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    45,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000264007_713_553.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000264007.png",
+   "origin": [
+    697,
+    537
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    43,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000282003_322_294.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000282003.png",
+   "origin": [
+    306,
+    278
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    38,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000286002_10_658.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000286002.png",
+   "origin": [
+    0,
+    642
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    10,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000306006_538_569.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000306006.png",
+   "origin": [
+    522,
+    553
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    102,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000310004_508_529.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000310004.png",
+   "origin": [
+    492,
+    513
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000312005_192_533.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000312005.png",
+   "origin": [
+    176,
+    517
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    101,
+    21
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000340008_502_524.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000340008.png",
+   "origin": [
+    486,
+    508
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    89,
+    21
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000340008_522_462.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000340008.png",
+   "origin": [
+    506,
+    446
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000342006_463_592.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000342006.png",
+   "origin": [
+    447,
+    576
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    48,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000352002_578_594.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000352002.png",
+   "origin": [
+    562,
+    578
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    64,
+    18
+   ],
+   "whole": [
+    "Slime"
+   ],
+   "maybe": [
+    "Lv. 6"
+   ]
+  },
+  {
+   "file": "f000352002_664_587.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000352002.png",
+   "origin": [
+    648,
+    571
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000354004_490_588.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000354004.png",
+   "origin": [
+    474,
+    572
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    69,
+    20
+   ],
+   "whole": [
+    "Slime"
+   ],
+   "maybe": [
+    "Lv. 6"
+   ]
+  },
+  {
+   "file": "f000354004_666_587.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000354004.png",
+   "origin": [
+    650,
+    571
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000358005_697_584.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000358005.png",
+   "origin": [
+    681,
+    568
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    53,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000364010_511_490.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000364010.png",
+   "origin": [
+    495,
+    474
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000372010_505_531.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000372010.png",
+   "origin": [
+    489,
+    515
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    134,
+    18
+   ],
+   "whole": [
+    "Green Mushroom"
+   ],
+   "maybe": [
+    "Lv. 14"
+   ]
+  },
+  {
+   "file": "f000376004_718_463.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000376004.png",
+   "origin": [
+    702,
+    447
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    54,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000384006_634_432.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000384006.png",
+   "origin": [
+    618,
+    416
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000408007_514_369.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000408007.png",
+   "origin": [
+    498,
+    353
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    106,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000414006_856_593.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000414006.png",
+   "origin": [
+    840,
+    577
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    115,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": [
+    "Brown Puppy"
+   ]
+  },
+  {
+   "file": "f000420007_438_547.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000420007.png",
+   "origin": [
+    422,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    42,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000420007_480_548.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000420007.png",
+   "origin": [
+    464,
+    532
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    100,
+    22
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000426005_515_565.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000426005.png",
+   "origin": [
+    499,
+    549
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000428009_789_589.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000428009.png",
+   "origin": [
+    773,
+    573
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    134,
+    18
+   ],
+   "whole": [
+    "Green Mushroom"
+   ],
+   "maybe": [
+    "Lv. 14"
+   ]
+  },
+  {
+   "file": "f000430003_708_541.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000430003.png",
+   "origin": [
+    692,
+    525
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    56,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000436002_911_549.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000436002.png",
+   "origin": [
+    895,
+    533
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    84,
+    21
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000452008_789_572.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000452008.png",
+   "origin": [
+    773,
+    556
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    102,
+    21
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000456004_562_588.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000456004.png",
+   "origin": [
+    546,
+    572
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    64,
+    22
+   ],
+   "whole": [
+    "Slime"
+   ],
+   "maybe": [
+    "Lv. 6"
+   ]
+  },
+  {
+   "file": "f000456004_646_585.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000456004.png",
+   "origin": [
+    630,
+    569
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    95,
+    22
+   ],
+   "whole": [
+    "Brown Puppy"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000458003_675_586.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000458003.png",
+   "origin": [
+    659,
+    570
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    92,
+    21
+   ],
+   "whole": [],
+   "maybe": [
+    "Kagai"
+   ]
+  },
+  {
+   "file": "f000486005_578_486.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000486005.png",
+   "origin": [
+    562,
+    470
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    52,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000502006_731_502.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000502006.png",
+   "origin": [
+    715,
+    486
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    45,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000502006_777_504.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000502006.png",
+   "origin": [
+    761,
+    488
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    41,
+    17
+   ],
+   "whole": [],
+   "maybe": []
+  },
+  {
+   "file": "f000508009_467_542.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000508009.png",
+   "origin": [
+    451,
+    526
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    100,
+    19
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000510003_732_546.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000510003.png",
+   "origin": [
+    716,
+    530
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    99,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000516012_880_528.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000516012.png",
+   "origin": [
+    864,
+    512
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    105,
+    20
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000526004_685_496.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000526004.png",
+   "origin": [
+    669,
+    480
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    100,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000530002_652_496.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000530002.png",
+   "origin": [
+    636,
+    480
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    114,
+    22
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": [
+    "Brown Puppy"
+   ]
+  },
+  {
+   "file": "f000538005_631_438.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000538005.png",
+   "origin": [
+    615,
+    422
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    90,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "f000548005_364_545.png",
+   "source": "sessions/2026-11-28_2026-11-29-00-30-31/frames/f000548005.png",
+   "origin": [
+    348,
+    529
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    83,
+    21
+   ],
+   "whole": [
+    "Kagai"
+   ],
+   "maybe": []
+  },
+  {
+   "file": "snap_20261130-202534-993_npc_1062_174.png",
+   "source": "live/snaps/20261130-202534-993.png",
+   "origin": [
+    1046,
+    158
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    56,
+    19
+   ],
+   "whole": [
+    "Estelle"
+   ],
+   "maybe": [],
+   "note": "NPC tag (yellow text); find_tags doesn't find yellow tags, box given by hand"
+  },
+  {
+   "file": "snap_20261201-001126-192_npc_123_547.png",
+   "source": "live/snaps/20261201-001126-192.png",
+   "origin": [
+    107,
+    531
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    46,
+    17
+   ],
+   "whole": [
+    "Mr. Oh"
+   ],
+   "maybe": [],
+   "note": "NPC (yellow), name line of a two-line tag on a dark ground: its box edges don't show; teaches '.'"
+  },
+  {
+   "file": "snap_20261201-001133-781_npc_98_566.png",
+   "source": "live/snaps/20261201-001133-781.png",
+   "origin": [
+    82,
+    550
+   ],
+   "frame_size": [
+    1366,
+    768
+   ],
+   "box": [
+    16,
+    16,
+    100,
+    17
+   ],
+   "whole": [],
+   "maybe": [
+    "Storage Keeper"
+   ],
+   "note": "NPC (yellow), title line under 'Mr. Oh': it sits in the box at another height than a name"
+  }
+ ]
+}

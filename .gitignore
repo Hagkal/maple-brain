@@ -6,3 +6,6 @@ __pycache__/
 .pytest_cache/
 .idea/
 .claude/settings.local.json
+
+# crops showing other players' in-game names: kept local only (tests/fixtures/README.md)
+tests/fixtures/private/
