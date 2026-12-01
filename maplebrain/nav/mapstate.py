@@ -70,6 +70,8 @@ class MapState:
         if read.status == _banner.CANDIDATES:
             self.banner_mode = True
             self._on_names(frame, read, t)
+        elif read.status == _banner.INEXACT:
+            self._on_inexact(frame, read, t)        # colours off: never a reset, a name only if the minimap agrees
         elif read.status == _banner.UNKNOWN:
             self.banner_mode = True
             if self.map_id is not None or self.locator is not None or not self._was("unknown"):
@@ -79,6 +81,15 @@ class MapState:
         elif self.banner_mode and (self.map_id is not None or self.locator is not None):
             self._drop(t, "reset", "the banner is gone (a map change fading, or the window closed)")
             self.map_id = None
+
+    def _on_inexact(self, frame, read, t: float) -> None:
+        """A banner in shifted colours (another capture colour space). It is there, so the map hasn't changed (a change
+        fades it out first); it names a map only when its corrected reading and the minimap agree."""
+        if not read.names or (self.map_id is not None and self.ident.names.get(self.map_id) in read.names):
+            return
+        m = self.ident.identify([frame])
+        if m.map_id is not None and self.ident.names.get(m.map_id) in read.names:
+            self._name(m.map_id, t, m.source or "banner~+minimap", m.why)
 
     def _was(self, kind: str) -> bool:
         return bool(self.events) and self.events[-1].kind == kind

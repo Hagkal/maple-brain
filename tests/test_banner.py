@@ -79,3 +79,34 @@ def test_no_banner_reads_nothing(ident):
     grey = np.full((768, 1366, 3), 90, np.uint8)
     assert banner.text_lines(grey) == [] and banner.BannerReader(ident.names.values()).names(grey) is None
     assert ident.banner_names([grey]) is None
+
+
+def _shifted(f: np.ndarray, seen=(203, 186, 159)) -> np.ndarray:
+    """A capture in another colour space (live, 2026-11-30): the banner's background lands on `seen`, white stays."""
+    bg, seen = banner.BG.astype(np.float64), np.array(seen, np.float64)
+    out = 255 - (255 - f.astype(np.float64)) * (255 - seen) / (255 - bg)
+    return np.rint(out).clip(0, 255).astype(np.uint8)
+
+
+@pytest.mark.parametrize("file", sorted(READ_AS))
+def test_shifted_colours_read_inexact_to_the_same_name(ident, file):
+    reader = banner.BannerReader(ident.names.values())
+    r = reader.read(_shifted(frame(file)))
+    assert r.status == banner.INEXACT and r.shift == (-1, -1, 6) and not r.exact
+    assert r.names == {READ_AS[file]}
+    assert reader.read_debug(_shifted(frame(file)))["state"] == banner.INEXACT
+
+
+def test_shifted_and_blurred_is_inexact_and_unread(ident):
+    reader = banner.BannerReader(ident.names.values())
+    f = _shifted(frame("kerning_city.png"))
+    f[:64, :240] = cv2.GaussianBlur(f[:64, :240], (3, 3), 0.8)
+    r = reader.read(f)
+    assert r.status in (banner.INEXACT, banner.ABSENT) and not r.names
+
+
+def test_an_inexact_name_is_never_the_answer_alone(ident):
+    """The corrected reading only narrows the minimap's choice: with no minimap to confirm (a banner crop alone),
+    no map, even though the banner names one."""
+    m = ident.identify(_shifted(frame("kerning_city.png")))
+    assert m.map_id is None and m.source == "banner~+minimap" and m.candidates == ["Kerning City"]

@@ -232,19 +232,48 @@ def _read_runs(m: np.ndarray, glyphs: Glyphs) -> list[tuple[int, int, str | None
     return [(a, b, _explain(m[:, a:b], flat)) for a, b in _runs(m.any(0))]
 
 
-ABSENT, UNKNOWN, CANDIDATES = "absent", "unknown", "candidates"
+ABSENT, UNKNOWN, CANDIDATES, INEXACT = "absent", "unknown", "candidates", "inexact"
+MAX_SHIFT = 12                              # an inexact banner's colours are corrected when every channel is within this
+
+
+def colour_shift(frame, rect: tuple) -> tuple | None:
+    """How far the banner's background is from BG, per channel (B, G, R), measured on its background pixels (those
+    within BG_TOL, the median); None when there are too few. A capture in another colour space shifts it by a few
+    units (live, 2026-11-30: (203, 186, 159) for (204, 187, 153))."""
+    x0, y0, x1, y1 = rect
+    px = frame[y0:y1, x0:x1].reshape(-1, 3).astype(np.int16)
+    px = px[(np.abs(px - BG) <= BG_TOL).all(-1)]
+    if len(px) < 50:
+        return None
+    return tuple(int(v) for v in np.median(px, axis=0) - BG)
+
+
+def corrected(frame, rect: tuple, shift: tuple) -> np.ndarray:
+    """A copy of `frame` with the banner's colours mapped back: each channel scaled about white so the background
+    lands on BG and white stays white (a colour-space conversion moves pale colours, not 255)."""
+    x0, y0, x1, y1 = rect
+    out = frame.copy()
+    v = frame[y0:y1, x0:x1].astype(np.float32)
+    seen = BG.astype(np.float32) + np.array(shift, np.float32)
+    gain = (255.0 - BG.astype(np.float32)) / np.maximum(255.0 - seen, 1.0)
+    out[y0:y1, x0:x1] = np.clip(np.rint(255.0 - (255.0 - v) * gain), 0, 255).astype(np.uint8)
+    return out
 
 
 @dataclass
 class BannerRead:
     """What the banner says. `status`: ABSENT (no banner to read: compact minimap, closed, covered, fading),
-    UNKNOWN (read, but it names no known map: abstain, never fall back to a picture match), or CANDIDATES (`names`:
-    the maps it can be naming, one or a few). `rect`: the banner on screen (None when absent); `pattern`: the reading."""
+    UNKNOWN (read, but it names no known map: abstain, never fall back to a picture match), CANDIDATES (`names`:
+    the maps it can be naming, one or a few), or INEXACT: found, but its colours are off by `shift` (another capture
+    colour space). An inexact banner is read only when its colours, corrected, give exact pixels again; its `names`
+    are then a hint the minimap must confirm (identify), and empty when it couldn't be read. `rect`: the banner on
+    screen (None when absent); `pattern`: the reading."""
     status: str
     names: frozenset = frozenset()
     rect: tuple | None = None
     pattern: str = ""
     exact: bool = False           # the banner's pixels are the client's own (else it's seen but not read: ABSENT)
+    shift: tuple | None = None    # INEXACT: the background's colour offset, B, G, R
 
     def crop(self, frame) -> np.ndarray | None:
         """The banner's pixels, to save for the letter harvest when the read is UNKNOWN."""
@@ -276,7 +305,18 @@ class BannerReader:
         if b is None:
             return BannerRead(ABSENT)
         if not is_exact(frame, b):
-            return BannerRead(ABSENT, rect=b)            # scaled, compressed or fading: letters can't be trusted
+            shift = colour_shift(frame, b)
+            if shift is None or not any(shift) or max(abs(v) for v in shift) > MAX_SHIFT:
+                return BannerRead(ABSENT, rect=b)        # scaled, compressed or fading: letters can't be trusted
+            fixed = corrected(frame, b, shift)
+            if not is_exact(fixed, b):
+                return BannerRead(INEXACT, rect=b, shift=shift)     # off in colour and blurred: not read
+            lines = text_lines(fixed, b)
+            if len(lines) < 2:
+                return BannerRead(INEXACT, rect=b, shift=shift)
+            pat = read_line(lines[-1], self.glyphs)
+            got = frozenset(n for k, ns in self.by_canon.items() if pat.fullmatch(k) for n in ns)
+            return BannerRead(INEXACT, got, b, pat.pattern, False, shift)
         lines = text_lines(frame, b)
         if len(lines) < 2:
             return BannerRead(ABSENT, rect=b, exact=True)    # not enough ink to be read
@@ -287,15 +327,17 @@ class BannerReader:
     def read_debug(self, frame) -> dict:
         """What the reader saw, for a live overlay; builds nothing read() uses (state and candidates are read()'s own).
         Frame coordinates (client px). {box: (x0, y0, x1, y1) | None, state, lines: [{y0, y1, runs: [{x0, x1,
-        read: letters | None (a wildcard)}]}], candidates: [names]}. Lines are read only from an exact banner."""
+        read: letters | None (a wildcard)}]}], candidates: [names], shift: (B, G, R) | None}. Lines are read only from
+        an exact banner, or an inexact one whose corrected colours are exact (state "inexact", shift set)."""
         r = self.read(frame)
         lines = []
-        if r.rect is not None and r.exact:
-            for m, ly, lx in _placed_lines(frame, r.rect):
+        src = corrected(frame, r.rect, r.shift) if r.status == INEXACT and r.pattern else frame
+        if r.rect is not None and (r.exact or src is not frame):
+            for m, ly, lx in _placed_lines(src, r.rect):
                 lines.append({"y0": ly, "y1": ly + m.shape[0],
                               "runs": [{"x0": lx + a, "x1": lx + b, "read": got}
                                        for a, b, got in _read_runs(m, self.glyphs)]})
-        return {"box": r.rect, "state": r.status, "lines": lines, "candidates": sorted(r.names)}
+        return {"box": r.rect, "state": r.status, "lines": lines, "candidates": sorted(r.names), "shift": r.shift}
 
     def names(self, frame) -> set[str] | None:
         """The map names the banner's name line matches ({} when none does); None when there's no banner to read."""
