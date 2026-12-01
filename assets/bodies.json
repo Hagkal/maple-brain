@@ -1,0 +1,30 @@
+{
+ "Kagai": {
+  "left": -23,
+  "right": 21,
+  "top": -77,
+  "bottom": -4,
+  "frames": 227,
+  "agree": 0.2,
+  "how": "tools/measure_body.py: pixels matching the median of tag-aligned crops; px from the tag box's top centre",
+  "measured_at": "2026-12-01",
+  "source": [
+   "data/live/snaps",
+   "sessions/2026-11-28_2026-11-29-00-30-31/frames"
+  ]
+ },
+ "Brown Puppy": {
+  "left": -24,
+  "right": 24,
+  "top": -29,
+  "bottom": -3,
+  "frames": 173,
+  "agree": 0.2,
+  "how": "tools/measure_body.py: pixels matching the median of tag-aligned crops; px from the tag box's top centre",
+  "measured_at": "2026-12-01",
+  "source": [
+   "data/live/snaps",
+   "sessions/2026-11-28_2026-11-29-00-30-31/frames"
+  ]
+ }
+}
