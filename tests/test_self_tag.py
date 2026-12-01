@@ -120,8 +120,8 @@ def test_tree_trunks_on_the_field_are_never_slimes():
     f = img(KG / "field_f000538005.png")
     d = SpriteDetector.for_map(FIELD, MCW, min_score=Config().perception.sprite_score)
     above = int(Config().zones.climb_max + d.max_h + 5)      # the perceiver's band (perceiver.py observe)
-    for i in range(d.camo_frames + 5):               # before and after the flag sets (15 frames in a row)
-        assert d.find(f, 441, below=80, above=above) == [], i
+    for i in range(d.camo_frames + 5):               # before and after the flag sets (0.7 s in a row at 20 a second)
+        assert d.find(f, 441, below=80, above=above, now=i / 20) == [], i
     assert any(m.name == "Slime" and m.mob_id in d.camo_ids for m in d.mobs)   # it was scanned, and found nothing
 
 
@@ -136,25 +136,39 @@ def _band(share, w=200, h=40):
 
 @pytest.fixture
 def slime_det():
+    """(camouflaged(share) at 20 calls a second, the slime). camo_frames=3 / camo_clear_frames=4: 0.1 s / 0.15 s."""
     d = SpriteDetector.for_map(FIELD, MCW, camo_frames=3, camo_clear_frames=4)
-    return d, next(m for m in d.mobs if m.name == "Slime")
+    slime = next(m for m in d.mobs if m.name == "Slime")
+    n = iter(range(10 ** 6))
+    return lambda share: d.camouflaged(_band(share), slime, now=next(n) / 20)
 
 
 def test_camouflage_needs_frames_in_a_row(slime_det):
-    d, slime = slime_det
+    cam = slime_det
     for share in (0.4, 0.4, 0.05, 0.4, 0.4, 0.05):           # 4 high frames, never 3 in a row
-        assert not d.camouflaged(_band(share), slime)
-    assert [d.camouflaged(_band(0.4), slime) for _ in range(3)] == [False, False, True]
+        assert not cam(share)
+    assert [cam(0.4) for _ in range(3)] == [False, False, True]
 
 
 def test_camouflage_holds_in_between_and_decays_when_the_colour_is_gone(slime_det):
-    d, slime = slime_det
+    cam = slime_det
     for _ in range(3):
-        d.camouflaged(_band(0.4), slime)
-    assert all(d.camouflaged(_band(0.18), slime) for _ in range(50))   # half sky on a slope: held
-    assert [d.camouflaged(_band(0.05), slime) for _ in range(4)] == [True, True, True, False]
-    assert not d.camouflaged(_band(0.18), slime)                       # gone: in between doesn't bring it back
+        cam(0.4)
+    assert all(cam(0.18) for _ in range(50))                 # half sky on a slope: held
+    assert [cam(0.05) for _ in range(4)] == [True, True, True, False]
+    assert not cam(0.18)                                     # gone: in between doesn't bring it back
     for _ in range(3):
-        d.camouflaged(_band(0.4), slime)                                # back (3 in a row)
-    for share in (0.05, 0.05, 0.05, 0.4, 0.05, 0.05, 0.05):            # low streaks cut short: no decay
-        assert d.camouflaged(_band(share), slime)
+        cam(0.4)                                             # back (3 in a row)
+    for share in (0.05, 0.05, 0.05, 0.4, 0.05, 0.05, 0.05):  # low streaks cut short: no decay
+        assert cam(share)
+
+
+def test_camouflage_streaks_are_seconds_not_calls():
+    """The live mirror calls ~5 times a second, not 20: a 15-call streak took 3 s there. Defaults: set after 0.7 s
+    over the cut, cleared after 1.95 s under it, however often it is called."""
+    d = SpriteDetector.for_map(FIELD, MCW)
+    slime = next(m for m in d.mobs if m.name == "Slime")
+    assert [d.camouflaged(_band(0.4), slime, now=i * 0.2) for i in range(5)] == [False] * 4 + [True]
+    off = [d.camouflaged(_band(0.05), slime, now=1 + i * 0.2) for i in range(12)]
+    assert off == [True] * 10 + [False] * 2                  # 1.95 s after the first clear call (at 1.0 s)
+    assert SpriteDetector.for_map(FIELD, MCW, camo_s=0.3, camo_clear_s=1.0).camo_s == 0.3

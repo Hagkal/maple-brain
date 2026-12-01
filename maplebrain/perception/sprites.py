@@ -1,12 +1,16 @@
 """Finding mobs by their game sprites (assets/mcw, see assets/README.md) - including ones nobody has hit yet.
 
-Two stages, so it fits the ~20 fps loop:
+`find` (the bot's band over our feet) works in two stages, so it fits the ~20 fps loop:
 1. colour: each mob's sprite has a few saturated "signature" hues (a snail's shell: teal / blue / red); pixels of
    those hues in the ground band are grouped into blobs (cheap, whole band);
 2. shape: around each blob, the mob's sprite frames (both facing directions) are matched with their alpha mask
    (only in that small window, at full resolution).
+`find_all` (the whole screen, ~5-10 passes/s on CPU) matches every pose everywhere instead: `MaskedNCC`.
 """
 import json
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,6 +56,19 @@ def hue_mask(hsv, hues, sat=120, val=60):
     for lo, hi in hues:
         m |= (hsv[..., 0] >= lo) & (hsv[..., 0] <= hi)
     return (m & sv).astype(np.uint8)
+
+
+def widen(hues, by: int) -> list:
+    """`hues` widened by `by` on both sides (hue wraps at 180: a red range spills over 0)."""
+    out = []
+    for lo, hi in hues:
+        lo, hi = lo - by, hi + by
+        out += [(max(lo, 0), min(hi, 179))]
+        if lo < 0:
+            out.append((180 + lo, 179))
+        if hi > 179:
+            out.append((0, hi - 180))
+    return out
 
 
 def signature_hues(rgba_frames, min_share=0.15, sat=120, val=60) -> list:
@@ -159,10 +176,85 @@ def _inside(p, box) -> bool:
     return box[0] <= p[0] <= box[0] + box[2] and box[1] <= p[1] <= box[1] + box[3]
 
 
+_INV = cv2.DFT_INVERSE | cv2.DFT_REAL_OUTPUT | cv2.DFT_SCALE
+_POOLS = {}
+
+
+def _pool(n: int) -> ThreadPoolExecutor:
+    """One pool of `n` worker threads per process (cv2 releases the GIL in the transforms)."""
+    if n not in _POOLS:
+        _POOLS[n] = ThreadPoolExecutor(max_workers=n, thread_name_prefix="sprites")
+    return _POOLS[n]
+
+
+class MaskedNCC:
+    """cv2.matchTemplate(img, t, TM_CCOEFF_NORMED, mask=m) (colour, binary mask) for many templates on one image, the
+    image's spectra computed once: per template 5 inverse DFTs instead of OpenCV's ~13 transforms each call (same
+    numbers to 1e-4; 62 Field poses on 0.5x 1366x700: 265 ms -> 86 ms on 6 threads vs ~2.7 s with matchTemplate).
+    Masks shared by several templates (Stump / Dark Stump) pay their 4 mask-only transforms once per image.
+
+    score[y, x] = sum_c sum_M T'_c I_c / sqrt(|T'|^2 * (sum_M sum_c I_c^2 - sum_c (sum_M I_c)^2 / n)),
+    T'_c = M (T_c - mean_M T_c): the numerator is one correlation of the channel sum (linear), the denominator the
+    mask's correlation with I_c and with sum_c I_c^2."""
+
+    def __init__(self, shape, max_th: int, max_tw: int):
+        self.h, self.w = shape[:2]
+        self.H, self.W = cv2.getOptimalDFTSize(self.h + max_th), cv2.getOptimalDFTSize(self.w + max_tw)
+        self.spec = {}                       # template key -> its spectra (fixed for this image size)
+        self.Fi = self.Fi2 = None
+        self.var = {}                        # mask key -> masked variance map (this image)
+
+    def _dft(self, a):
+        p = np.zeros((self.H, self.W), np.float32)
+        p[:a.shape[0], :a.shape[1]] = a
+        return cv2.dft(p, nonzeroRows=a.shape[0])
+
+    def add(self, key, t, m, mkey) -> None:
+        tf, mf = t.astype(np.float32), m.astype(np.float32)
+        n = float(mf.sum())
+        tp = [(tf[..., c] - float(tf[..., c][m > 0].mean())) * mf for c in range(3)] if n else [tf[..., 0] * 0] * 3
+        nt = float(sum((x * x).sum() for x in tp))
+        self.spec[key] = ([self._dft(x) for x in tp], mkey, n, nt, t.shape[:2])
+        if ("m", mkey) not in self.spec:
+            self.spec[("m", mkey)] = self._dft(mf)
+
+    def image(self, img) -> None:
+        """The image all following `score` calls are on (same shape as built for)."""
+        f = img.astype(np.float32)
+        self.Fi = [self._dft(f[..., c]) for c in range(3)]
+        self.Fi2 = self._dft((f * f).sum(2))
+        self.var = {}
+
+    def _var(self, mkey, n, oh, ow):
+        v = self.var.get(mkey)
+        if v is None:                        # (two threads may both compute it: same result, no lock needed)
+            Fm, mul = self.spec[("m", mkey)], cv2.mulSpectrums
+            v = cv2.dft(mul(self.Fi2, Fm, 0, conjB=True), flags=_INV, nonzeroRows=oh)[:oh, :ow]
+            for c in range(3):
+                s = cv2.dft(mul(self.Fi[c], Fm, 0, conjB=True), flags=_INV, nonzeroRows=oh)[:oh, :ow]
+                v -= s * s * (1.0 / n)
+            np.maximum(v, 12.0 * n, out=v)   # flat (std < 2 levels a channel): no shape to compare, score ~0
+            self.var[mkey] = v
+        return v
+
+    def score(self, key) -> np.ndarray:
+        Ft, mkey, n, nt, (th, tw) = self.spec[key]
+        oh, ow = self.h - th + 1, self.w - tw + 1
+        if oh < 1 or ow < 1 or not n or not nt:
+            return np.full((max(oh, 0), max(ow, 0)), -1.0, np.float32)
+        mul = cv2.mulSpectrums
+        acc = mul(self.Fi[0], Ft[0], 0, conjB=True)
+        acc += mul(self.Fi[1], Ft[1], 0, conjB=True)
+        acc += mul(self.Fi[2], Ft[2], 0, conjB=True)
+        num = cv2.dft(acc, flags=_INV, nonzeroRows=oh)[:oh, :ow]
+        return num / np.sqrt(self._var(mkey, n, oh, ow) * nt)
+
+
 class SpriteDetector:
     def __init__(self, mobs: list, min_score=0.7, quick_score=0.45, blob_range=(0.3, 3.0), max_candidates=8,
                  scale=0.5, good_score=0.85, camo_share=0.25, scan_scale=0.375, camo_frames=15,
-                 quick_cover=0.5, quick_gray=True, camo_score=0.70, camo_clear_share=0.125, camo_clear_frames=40):
+                 quick_cover=0.5, quick_gray=True, camo_score=0.70, camo_clear_share=0.125, camo_clear_frames=40,
+                 camo_s=None, camo_clear_s=None, all_score=None, all_camo_score=0.68, all_colour=0.5, threads=None):
         self.mobs = [m for m in mobs if m.frames and m.hues]
         self.camo_share, self.scan_scale = camo_share, scan_scale   # see camouflaged() / _scan()
         self.scan_cache, self.camo_ids, self.camo_frames = {}, set(), camo_frames
@@ -173,7 +265,12 @@ class SpriteDetector:
         # (session 2026-11-29-00-30-31): Slime 0.27-0.38 on the 3 Ellinia forests (set), 0.12-0.23 in Dungeon, Southern
         # Forest III (never set); Bubbling on Line 1 <= 0.015.
         self.camo_clear_share, self.camo_clear_frames = camo_clear_share, camo_clear_frames
-        self.camo_on, self.camo_off, self.share = {}, {}, {}     # mob id -> streaks / the last frame's share
+        # ... in seconds since 2026-11-30: the streaks used to count calls, assuming ~20 a second; the live mirror
+        # calls ~5 a second (a 15-call streak took 3 s there). `camo_frames` / `camo_clear_frames` still work: N calls
+        # in a row at 20 a second span (N - 1) / 20 s.
+        self.camo_s = (camo_frames - 1) / 20 if camo_s is None else camo_s
+        self.camo_clear_s = (camo_clear_frames - 1) / 20 if camo_clear_s is None else camo_clear_s
+        self.camo_on, self.camo_off, self.share = {}, {}, {}     # mob id -> when the streak began / the last share
         # A hit where the mob's colour covers the band (a scan peak, or a colour blob there) must score `camo_score`
         # on the all-pose match at `scale` (_verify): the colour says nothing there, only the shape does. Was: any
         # scan peak >= min_score (0.65). Measured on msc-trainer's lossless session 2026-11-29-00-30-31 (the 4 Ellinia
@@ -212,6 +309,15 @@ class SpriteDetector:
             self.groups[m.mob_id] = {i: sorted((j for j in range(len(S)) if j != i and S[i, j] >= quick_cover),
                                                key=lambda j: -S[i, j]) for i in q}
         self.small_gray = {k: [(cv2.cvtColor(t, cv2.COLOR_BGR2GRAY), m) for t, m in v] for k, v in self.small.items()}
+        # find_all (whole screen; see there): built on its first call
+        self.all_score = min_score if all_score is None else all_score
+        self.all_camo_score, self.all_colour = all_camo_score, all_colour
+        self.threads = threads or max(1, min(6, os.cpu_count() or 1))
+        self._poses, self._ncc_by_shape = None, {}
+        self._peak_kernel = np.ones((5, 5), np.uint8)
+        # the colour check's hues: the signature +-8 - the game draws a Blue Snail's shell at hue 109-111, its
+        # sprite at 100-109 (perion_corner_1: a 0.958 match had 33 of 82 shell pixels inside the sprite's range)
+        self._gate_hues = {m.mob_id: widen(m.hues, 8) for m in self.mobs}
 
     def _shrink(self, t, m, scale=None):
         scale = self.scale if scale is None else scale
@@ -261,7 +367,7 @@ class SpriteDetector:
         """The tallest sprite of this map's mobs (the band over our feet must hold a whole one)."""
         return max((m.max_h for m in self.mobs), default=60)
 
-    def camouflaged(self, hsv, mob: MobSprites) -> bool:
+    def camouflaged(self, hsv, mob: MobSprites, now=None) -> bool:
         """The mob's signature colour covers much of the band (perion1/2: Stumps on Perion's brown rock - the blob
         was the whole floor, 0.1 mobs found per frame): find it by shape instead (`_scan`). Call once per frame.
 
@@ -269,19 +375,25 @@ class SpriteDetector:
         Blue Snail in a test). Held while the share sits between the two cuts: on a slope the band is half sky, the
         share drops below the cut and the colour path is still blind there (perion4 9-12 s: Stumps down the slope,
         never seen, stood "waiting for a spawn"). Cleared after `camo_clear_frames` frames in a row under
-        `camo_clear_share` (the background changed: another part of the map, a map change)."""
+        `camo_clear_share` (the background changed: another part of the map, a map change).
+
+        Streaks are timed (`camo_s` / `camo_clear_s` seconds from the first call of the streak to this one), not
+        counted: `now` = this frame's time (s, default time.monotonic())."""
         mid = mob.mob_id
+        t = time.monotonic() if now is None else now
         share = self.share[mid] = float(hue_mask(hsv, mob.hues).mean())
         if share > self.camo_share:
-            self.camo_on[mid], self.camo_off[mid] = self.camo_on.get(mid, 0) + 1, 0
-            if self.camo_on[mid] >= self.camo_frames:
+            self.camo_off.pop(mid, None)
+            t0 = self.camo_on.setdefault(mid, t)
+            if t - t0 >= self.camo_s - 1e-6:
                 self.camo_ids.add(mid)
         elif share < self.camo_clear_share:
-            self.camo_on[mid], self.camo_off[mid] = 0, self.camo_off.get(mid, 0) + 1
-            if self.camo_off[mid] >= self.camo_clear_frames:
+            self.camo_on.pop(mid, None)
+            t0 = self.camo_off.setdefault(mid, t)
+            if t - t0 >= self.camo_clear_s - 1e-6:
                 self.camo_ids.discard(mid)
         else:
-            self.camo_on[mid] = 0                     # a streak needs frames in a row; the flag itself holds
+            self.camo_on.pop(mid, None)               # a streak needs frames in a row; the flag itself holds
         return mid in self.camo_ids
 
     def candidates(self, hsv, mob: MobSprites) -> list:
@@ -339,20 +451,26 @@ class SpriteDetector:
                 best = (float(s), (int((x0 + loc[0]) / sc), int(y0 + (y + loc[1]) / sc), full[1], full[0]), k)
         return best
 
-    def find(self, frame, feet, below=0, above=75, exclude=(), with_pose=False) -> list:
+    def find(self, frame, feet, below=0, above=75, exclude=(), with_pose=False, hsv=None, now=None) -> list:
         """[(box, mob_id, score)] of mobs in the band from `above` px over `feet` to `below` px under it;
-        `with_pose`: [(box, mob_id, score, Pose)] (`feet_of(box, pose)` = the mob's exact feet point)."""
+        `with_pose`: [(box, mob_id, score, Pose)] (`feet_of(box, pose)` = the mob's exact feet point).
+        `hsv`: the whole frame's HSV if the caller has it (sampled every 1/scale px; else the band is converted);
+        `now`: the frame's time (s) for the camouflage streaks (default time.monotonic()). Whole screen: `find_all`."""
         y0, y1 = max(0, int(feet) - above), min(frame.shape[0], int(feet) + 8 + int(below))
         if y1 - y0 < 8:
             return []
         sc = self.scale
         band = frame[y0:y1] if sc == 1 else cv2.resize(frame[y0:y1], None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
-        hsv = cv2.cvtColor(band, cv2.COLOR_BGR2HSV)
+        if hsv is not None and sc in (1, 0.5):
+            st = int(round(1 / sc))
+            hsv = hsv[y0:y1:st, ::st][:band.shape[0], :band.shape[1]]
+        else:
+            hsv = cv2.cvtColor(band, cv2.COLOR_BGR2HSV)
         hits = []
         self.scan_cache = {}
         for mob in self.mobs:
             mw, mh = int(mob.max_w * sc) + 1, int(mob.max_h * sc) + 1
-            if self.camouflaged(hsv, mob):
+            if self.camouflaged(hsv, mob, now):
                 for h in self._scan(band, mob, y0):
                     if any(_inside((h[2][0] + h[2][2] / 2, h[2][1] + h[2][3] / 2), e) for e in exclude):
                         continue
@@ -418,4 +536,106 @@ class SpriteDetector:
             centre = (b[0] + b[2] / 2, b[1] + b[3] / 2)    # a snail pressed against a known mob is still its own
             if not any(overlaps(b, o[0], pad=-8) for o in out) and not any(_inside(centre, e) for e in exclude):
                 out.append((b, mid, s, poses[mid][k]) if with_pose else (b, mid, s))
+        return out
+
+    # --- whole-screen search (find_all) ---------------------------------------------------------------------------
+
+    def _all_poses(self) -> list:
+        """[(mob, k, small bgr, small mask, mask key, expected signature share)] - every distinct pose of every mob
+        at `scale`, built on first use (find() callers never pay for it)."""
+        if self._poses is None:
+            poses, masks = [], {}
+            for mob in self.mobs:
+                for k in mob.scan_idx:
+                    t, m = self.small[mob.mob_id][k]
+                    mk = masks.setdefault(m.tobytes() + bytes(str(m.shape), "ascii"), len(masks))
+                    sig = hue_mask(cv2.cvtColor(t, cv2.COLOR_BGR2HSV), self._gate_hues[mob.mob_id]) & m
+                    poses.append((mob, k, t, m, mk, float(sig.sum()) / max(1, int(m.sum()))))
+            self._poses = poses
+        return self._poses
+
+    def _ncc(self, shape) -> MaskedNCC:
+        ncc = self._ncc_by_shape.get(shape)
+        if ncc is None:
+            poses = self._all_poses()
+            ncc = MaskedNCC(shape, max(p[2].shape[0] for p in poses), max(p[2].shape[1] for p in poses))
+            for i, (_, _, t, m, mk, _) in enumerate(poses):
+                ncc.add(i, t, m, mk)
+            self._ncc_by_shape[shape] = ncc
+        return ncc
+
+    def warm(self, shape=(768, 1366), area=None) -> None:
+        """Build find_all's template spectra for frames of `shape` now (~0.4 s once per map) instead of on the
+        first pass."""
+        x0, y0, x1, y1 = area or (0, 0, shape[1], shape[0])
+        sc = self.scale
+        self._ncc((int(round((y1 - y0) * sc)), int(round((x1 - x0) * sc))))
+
+    def find_all(self, frame, area=None, hsv=None, exclude=(), with_pose=False) -> list:
+        """[(box, mob_id, score)] of every mob of this map on the whole picture (or `area` = (x0, y0, x1, y1)), like
+        `find`'s output (`with_pose`: + Pose; not centred in an `exclude` box). No state between calls: each pass
+        stands alone (no camouflage streak, no candidate cap).
+
+        Every distinct pose of every mob (stand / move / hit1, both ways) is matched over the whole area at `scale`
+        in colour with its alpha mask (`MaskedNCC`: ~60-90 ms for a 4-mob map, 1366x700, 6 threads). A local peak
+        is a mob when
+        - its score >= `all_score` (default min_score), or >= `all_camo_score` while the mob's signature colour
+          covers > `camo_share` of the area in THIS frame (a Slime's green all over an Ellinia forest: the colour says
+          nothing there, only the shape does);
+        - the sprite's signature colour (+-8 hue) is there: >= `all_colour` of the share the pose itself has, under
+          its mask
+          (a green Snail on Perion's rock scored 0.673, a Slime on a tree trunk 0.68 - neither has the colour);
+        then the best of overlapping boxes wins. Measured on tests/fixtures/mobsearch (tools/mobsearch_eval.py).
+
+        `hsv`: the frame's HSV (full size, as cv2.cvtColor(frame, COLOR_BGR2HSV)), if the caller has it already;
+        sampled every 1/scale px. Otherwise the area is converted at `scale` (~1 ms).
+        One call at a time per detector (the image's spectra live in it); `warm` builds the templates' ahead."""
+        H, W = frame.shape[:2]
+        x0, y0, x1, y1 = area or (0, 0, W, H)
+        x0, y0, x1, y1 = max(0, int(x0)), max(0, int(y0)), min(W, int(x1)), min(H, int(y1))
+        sc = self.scale
+        if x1 - x0 < 8 or y1 - y0 < 8 or not self.mobs:
+            return []
+        img = frame[y0:y1, x0:x1]
+        small = img if sc == 1 else cv2.resize(img, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
+        if hsv is not None and sc in (1, 0.5):
+            st = int(round(1 / sc))
+            hs = hsv[y0:y1:st, x0:x1:st][:small.shape[0], :small.shape[1]]
+        else:
+            hs = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
+        share = {m.mob_id: float(hue_mask(hs, m.hues).mean()) for m in self.mobs}
+        poses = self._all_poses()
+        ncc = self._ncc(small.shape[:2])
+        ncc.image(small)
+        need = {m.mob_id: self.all_camo_score if share[m.mob_id] > self.camo_share else self.all_score
+                for m in self.mobs}
+        low = min(need.values())
+
+        def peaks(i):
+            r = ncc.score(i)
+            if r.size == 0:
+                return []
+            np.minimum(r, 1.0, out=r)
+            ys, xs = np.nonzero((r >= low) & (r >= cv2.dilate(r, self._peak_kernel)))
+            return [(float(r[y, x]), i, int(x), int(y)) for y, x in zip(ys, xs)]
+
+        found = [p for ps in _pool(self.threads).map(peaks, range(len(poses))) for p in ps]
+        found.sort(reverse=True)
+        hits = []
+        for s, i, x, y in found:
+            mob, k, t, m, _, exp = poses[i]
+            if s < need[mob.mob_id]:
+                continue
+            th, tw = m.shape
+            got = float((hue_mask(hs[y:y + th, x:x + tw], self._gate_hues[mob.mob_id]) & m).sum())
+            if got < self.all_colour * exp * m.sum():
+                continue
+            fh, fw = mob.frames[k][0].shape[:2]
+            hits.append((s, mob.mob_id, (int(x0 + x / sc), int(y0 + y / sc), fw, fh), k))
+        out = []
+        pose_of = {m.mob_id: m.poses for m in self.mobs}
+        for s, mid, b, k in hits:
+            centre = (b[0] + b[2] / 2, b[1] + b[3] / 2)
+            if not any(overlaps(b, o[0], pad=-8) for o in out) and not any(_inside(centre, e) for e in exclude):
+                out.append((b, mid, s, pose_of[mid][k]) if with_pose else (b, mid, s))
         return out
