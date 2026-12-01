@@ -100,8 +100,43 @@ def test_windows_fixtures_never_misread_the_level():
     assert wrong == 0 and reads >= 24
 
 
+def _level_frame(cells: list[str]) -> np.ndarray:
+    """The live Lv 19 fixture with its two level boxes repainted: each cell an 11x11 '#' (white) / ' ' picture."""
+    f = frame_of("live_195150_lv19.png").copy()
+    y = hudtext.LV_ROWS[0] + 1
+    for x, rows in zip((329, 341), cells):
+        box = f[y:y + 11, x:x + 11]
+        bg = box[0, 0].copy()
+        box[:] = bg
+        box[np.array([[ch == "#" for ch in r] for r in rows])] = 255
+    return f
+
+
+SEVEN = ["           ", "           ", "  #######  ", "       ##  ", "      ##   ", "     ##    ", "     ##    ",
+         "    ##     ", "    ##     ", "           ", "           "]
+
+
+def test_a_drawn_seven_reads():
+    """No recorded frame shows a '7': its template is drawn (tools/hudtext/make_templates.py DRAWN). Painted into a
+    lossless frame it reads; the 1 and 9 of the same frame still read."""
+    one = [r for r in (hudtext.level_cell(frame_of("live_195150_lv19.png"), 329) > 128)]
+    one = ["".join("#" if v else " " for v in r) for r in one]
+    assert hudtext.read_level(_level_frame([one, SEVEN])).value == 17
+    assert hudtext.read_level(_level_frame([SEVEN, SEVEN])).value == 77
+
+
+def test_the_online_seventy_seven_never_misreads():
+    """The screenshot the 7 was fitted to (rescaled 1280x720 -> 1366x768, compressed): too blurred to pass the gates
+    as a whole, like the blurriest Windows fixtures; it must not read as anything but 77."""
+    crop = cv2.imread(str(HUDTEXT / "online_lv77_rescaled.png"))
+    f = np.zeros((768, 1366, 3), np.uint8)
+    f[736:760, 300:360] = crop
+    assert hudtext.read_level(f).value in (None, 77)
+
+
 def test_a_digit_without_a_template_abstains(monkeypatch):
-    """No frame shows a '7' in a level box. Stand-in: take the '9' template away and read a level-9 frame."""
+    """A digit with neither a frame nor a drawing abstains. Stand-in: take the '9' template away and read a
+    level-9 frame."""
     t = dict(hudtext._templates())
     lv = t["level"].copy()
     lv[9] = np.nan

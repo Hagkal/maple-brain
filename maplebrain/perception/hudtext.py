@@ -7,8 +7,8 @@ wrong). Every reading must fill its measured layout exactly and every glyph must
 Templates are cut from recorded frames by tools/hudtext/make_templates.py, which also says where each one came from;
 tools/hudtext/measure.py measures the readers on whole sessions.
 
-Known limits: no recorded frame shows a '7' in a level box, so a level with a 7 abstains until one is cut (a digit
-without a template scored <= 0.894 against the others, under the 0.92 gate). Three-digit levels use the measured box
+Known limits: no recorded frame shows a '7' in a level box; its template is drawn, fitted to an online screenshot
+(tools/hudtext/make_templates.py DRAWN): a 7 off by a pixel still reads, one further off abstains. Three-digit levels use the measured box
 pitch but were never seen. In the 6x7 EXP font two digits can differ by one pixel, so a dot that covers exactly that
 pixel (8 -> 3) is read as the other digit; a reading over time (or ExpMeter's points/% check) has to catch that.
 """
@@ -53,7 +53,8 @@ LV_MAX_DIGITS = 3
 # 11, 12, 18), 183 boxes of the Mac + Windows fixtures (digits 0-6, 8, 9) and the live mirror's lossless Lv 19. Digits
 # a lossless frame shows (1, 8, 9) have exact-pixel templates (tools/hudtext/make_templates.py); the others are means.
 #   right digit, Mac frames: score >= 0.973, lead >= 0.85; Windows fixtures (rescaled, JPEG): score >= 0.86, lead >= 0.10
-#   leave-one-digit-out (a digit with no template, standing in for the '7' no frame shows): best other <= 0.920
+#   leave-one-digit-out (a digit with no template; since 2026-12-01 every digit has one, the '7' drawn from an online
+#   screenshot, see tools/hudtext/make_templates.py DRAWN): best other <= 0.920
 #   (a sharp 9 without its template scores 0.920 as an 8: the two exact templates differ by 2 pixels)
 LV_MIN_SCORE = 0.93         # above every unseen digit's 0.920, below every Mac read's 0.973
 LV_MIN_MARGIN = 0.5         # lead; Mac reads >= 0.85 (the blurriest Windows 0s, 2s and 3s fall under it and abstain)
