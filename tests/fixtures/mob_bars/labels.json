@@ -1,0 +1,97 @@
+[
+ {
+  "file": "field_ellinia_leaves.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000528009",
+  "map": "The Field South of Ellinia",
+  "offset": [
+   0,
+   0
+  ],
+  "bars": [
+   [
+    426,
+    366,
+    18,
+    3
+   ]
+  ],
+  "note": "219 green leaf candidates, 1 real bar"
+ },
+ {
+  "file": "wisdom_leaf_edge.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000302005",
+  "map": "The Forest of Wisdom",
+  "offset": [
+   0,
+   0
+  ],
+  "bars": [],
+  "note": "107 candidates, a leaf with a dark-light edge above; no bar"
+ },
+ {
+  "file": "line1_two_bars.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000112005",
+  "map": "Line 1 <Area 1>",
+  "offset": [
+   540,
+   279
+  ],
+  "bars": [
+   [
+    600,
+    339,
+    7,
+    3
+   ],
+   [
+    658,
+    354,
+    8,
+    3
+   ]
+  ],
+  "note": "crop; offset = its top-left in the frame"
+ },
+ {
+  "file": "dungeon_bar.png",
+  "source": "2026-11-28_2026-11-29-00-30-31/f000354004",
+  "map": "Dungeon, Southern Forest III",
+  "offset": [
+   455,
+   455
+  ],
+  "bars": [
+   [
+    515,
+    515,
+    30,
+    3
+   ]
+  ],
+  "note": "crop; offset = its top-left in the frame"
+ },
+ {
+  "file": "lforest_two_bars_video.png",
+  "source": "2026-11-27_2026-11-27-17-02-19/f002816000",
+  "map": "L Forest I",
+  "offset": [
+   186,
+   403
+  ],
+  "bars": [
+   [
+    246,
+    463,
+    30,
+    3
+   ],
+   [
+    353,
+    466,
+    26,
+    3
+   ]
+  ],
+  "note": "crop; offset = its top-left in the frame (frame from compressed video)"
+ }
+]

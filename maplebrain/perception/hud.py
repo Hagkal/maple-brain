@@ -354,13 +354,41 @@ def minimap_dot(frame, box=MINIMAP_BOX):
     return dots[0] if len(dots) == 1 else None
 
 
-def find_mob_bars(frame) -> list:
-    """Green HP bars the game draws over mobs that have been hit: pure green, ~3px tall."""
-    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+# A mob's HP bar is drawn in a frame (lossless Mac frames, 2026-11-28): above the green a black, a white and a black
+# row; under its 3 green rows one shading row, then black, white, black again; the same at its left end. Windows
+# captures (fixtures/hp_30_of_66_two_mob_bars.png) draw it softer: dark rows ~70, white rows ~185. Each side counts
+# by the median over the bar's columns of (white row's darkest channel - the darker rows' brightest), so a damage
+# number over part of the bar doesn't hide it. On 9,882 green candidates of 324 msc-trainer frames + that fixture,
+# all 68 real bars (labeled by eye) score >= 116 on their weaker side; everything else <= -25 (Ellinia's leaves:
+# 100-300 green 'bars' a frame; a few leaves and snail shells have a dark-light edge above, none below).
+BAR_FRAME_MIN = 80
+
+
+def _bar_side(frame, x, w, dark1, light, dark2) -> float:
+    if min(dark1, light, dark2) < 0 or max(dark1, light, dark2) >= frame.shape[0]:
+        return -255.0
+    f = frame[:, x:x + w].astype(np.int16)
+    return float(np.median(f[light].min(axis=1) - np.maximum(f[dark1].max(axis=1), f[dark2].max(axis=1))))
+
+
+def bar_frame(frame, bar) -> tuple[float, float]:
+    """(above, below): how clearly the HP bar `bar` (x, y, w, h of its green) sits in the game's black-white-black
+    frame on each side; both >= BAR_FRAME_MIN on a real bar."""
+    x, y, w, h = (int(v) for v in bar[:4])
+    return _bar_side(frame, x, w, y - 1, y - 2, y - 3), _bar_side(frame, x, w, y + h + 1, y + h + 2, y + h + 3)
+
+
+def find_mob_bars(frame, hsv=None) -> list:
+    """Green HP bars the game draws over mobs that have been hit: pure green, ~3px tall, inside the bar's
+    black-white-black frame above and below (bar_frame). (x, y, w, h) of the green part. `hsv`: the frame
+    already in HSV (cv2.COLOR_BGR2HSV), when the caller converted it for other readers too."""
+    if hsv is None:
+        hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
     g = ((hsv[:, :, 0] >= 55) & (hsv[:, :, 0] <= 65) & (hsv[:, :, 1] > 235) & (hsv[:, :, 2] > 180)).astype(np.uint8)
     g &= ui_mask(frame.shape)
     n, _, st, _ = cv2.connectedComponentsWithStats(g)
-    return [tuple(int(v) for v in st[i][:4]) for i in range(1, n) if 2 <= st[i][3] <= 4 and 3 <= st[i][2] <= 70]
+    bars = [tuple(int(v) for v in st[i][:4]) for i in range(1, n) if 2 <= st[i][3] <= 4 and 3 <= st[i][2] <= 70]
+    return [b for b in bars if min(bar_frame(frame, b)) >= BAR_FRAME_MIN]
 
 
 def bar_mob_box(bar) -> tuple:
