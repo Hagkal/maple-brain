@@ -5,8 +5,8 @@
 assets/level_digits.npy  (10, 9, 9) float32: the white digit in an orange level box, blue channel, the box's
                          rows 746-754 x its columns +1..+9. Each is the mean of the lossless boxes showing that digit
                          (exact pixels) or, for a digit no lossless frame shows, of every labelled box showing it,
-                         aligned to the first by the best 1 px shift. NaN for a digit no frame shows (7, so far):
-                         read_level abstains on it.
+                         aligned to the first by the best 1 px shift. A digit no frame shows is drawn (DRAWN: the
+                         7, fitted to an online screenshot); with neither it is NaN and read_level abstains on it.
     Sources (levels read by eye, see the json files):
       tests/fixtures/hudtext/labels.json      Mac sessions (msc-trainer): 18 (lossless), 11 and 12 (across a
                                               level-up), 9 -> digits 1, 2, 8, 9; live mirror 19 (lossless, 2026-11-30)
@@ -83,6 +83,32 @@ def level_samples(items, lossless: bool = False) -> list[tuple[str, int, np.ndar
     return out
 
 
+# Digits no recorded frame shows, drawn on the box's 9x9 grid (rows 746-754, columns +1..+9; '#' = white glyph).
+# Used only while no labelled box shows the digit; a frame that does replaces it.
+#   '7' (2026-12-01): fitted to an online screenshot of a level-77 HUD (1280x720, compressed; the level boxes land on
+#   our 329/341 when scaled to 1366x768). Every 2-px-stroke '7' the font allows (712) was painted into the live
+#   lossless Lv 19 frame, scaled to 1280x720, compressed and scaled back; this one reproduces both blurred 7s best
+#   in 4 of 6 scaling/quality settings (corr 0.93, runner-ups 0.92 differ by 1-2 px). If the true glyph is one of
+#   those runner-ups it still reads 7 (score 0.93-0.97); a whole stroke row off abstains (0.86). No real box of
+#   another digit scores above 0.52 against it. tests/fixtures/hudtext/online_lv77_rescaled.png is the crop.
+DRAWN = {
+    7: ["         ",
+        " ####### ",
+        "      ## ",
+        "     ##  ",
+        "    ##   ",
+        "    ##   ",
+        "   ##    ",
+        "   ##    ",
+        "         "],
+}
+DRAWN_ON, DRAWN_OFF = 255.0, 16.0          # a lossless box: white glyph, blue channel of the orange (BGR 16,136,255)
+
+
+def drawn(rows: list[str]) -> np.ndarray:
+    return np.array([[DRAWN_ON if ch == "#" else DRAWN_OFF for ch in r] for r in rows], np.float32)
+
+
 def build_level(samples) -> np.ndarray:
     tpl = np.full((10, 9, 9), np.nan, np.float32)
     for d in range(10):
@@ -91,6 +117,8 @@ def build_level(samples) -> np.ndarray:
         cells = exact or cells          # lossless boxes are the glyph's exact pixels; averaging in rescaled JPEG ones
                                         # blurs it, and a sharp live '9' then leads the 8 by only 0.45 (2026-11-30)
         if not cells:
+            if d in DRAWN:
+                tpl[d] = drawn(DRAWN[d])
             continue
         ref = cells[0][1:10, 1:10]
         acc = []
